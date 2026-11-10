@@ -123,23 +123,23 @@ class ProducerConsumer(object):
     def consumer_tasks(self, data: List, **kwargs):
         """
         消费者数据处理函数(多个)
-        :param data: 生成者发送的数据，List,数量由wsize确定,data=[info,info,...]
+        :param data: 生成者发送的数据，List,数量由wsize确定,data=[item,item,...]
         :return: 处理结果
         """
-        result = [self.consumer_task(info, **kwargs) for info in data]
+        result = [self.consumer_task(item, **kwargs) for item in data]
         return result
 
-    def consumer_task(self, info: Dict, **kwargs):
+    def consumer_task(self, item: Dict, **kwargs):
         """
         消费者数据处理函数(单个)
         p0生产者读取视频前的时间戳，ps生产者读取视频后的时间戳,pn生产者发送给消费者后的时间
         cs消费者接收到数据的时间戳，cn消费者处理完数据的时间戳
-        :param info: 生成者发送的数据，
+        :param item: 生成者发送的数据，
         :return: 处理结果
         """
         time_utils.cpu_elapse(1.0)  # 模拟CPU计算耗时
         result = "consumer_task" + file_utils.get_time(format="s")
-        self.log(f"{self.tag:10s} {result},data={info.keys()},q={self.pro_que.qsize()},c={self.con_que.qsize()}")
+        self.log(f"{self.tag:10s} {result},data={item.keys()},q={self.pro_que.qsize()},c={self.con_que.qsize()}")
         return result
 
     def consumer(self, **kwargs):
@@ -152,7 +152,7 @@ class ProducerConsumer(object):
         while True:
             try:
                 if self.state <= 0: break
-                # info = self.queue.pop() # 返回一个元素
+                # item = self.queue.pop() # 返回一个元素
                 data = self.pro_que.get_window(wsize=self.cfg['wsize'], overlap=self.cfg['overlap'],
                                                block=True, timeout=self.timeout)
                 if not data: continue
@@ -163,7 +163,7 @@ class ProducerConsumer(object):
                     if not self.add_item(self.con_que, out):  # 有限超时发送，队列满且系统停止时退出
                         break
                 cn = time.time()  # 消费者处理完数据的时间戳
-                count = [info['count'] for info in data]
+                count = [item['count'] for item in data]
                 for c in count:
                     if c % self.cfg['log_freq'] == 0:
                         co = [f"{co:06d}" for co in count]
@@ -175,13 +175,13 @@ class ProducerConsumer(object):
         self.state = 0
         self.log("{:10s} finish consumer   ={}".format(self.tag, self.con_thr))
 
-    def producer_task(self, info: Dict, **kwargs):
+    def producer_task(self, item: Dict, **kwargs):
         """
         生产者数据处理函数
-        :param info: 生成者发送的数据，List,数量由wsize确定,{'frame', 'size', "count", 'duration', 'time'}
+        :param item: 生成者发送的数据，List,数量由wsize确定,{'frame', 'size', "count", 'duration', 'time'}
         :return: 处理结果
         """
-        return info
+        return item
 
     def add_item(self, que, item, block=True):
         """向队列写入数据。队列满时使用有限超时重试，系统停止时返回 False"""
@@ -218,10 +218,10 @@ class ProducerConsumer(object):
                     cap.stop()
                     break
                 size = [frame.shape[1], frame.shape[0]]  # 视频帧的宽度和高度
-                info = {'frame': frame, 'size': size, "count": self.count, 'duration': cap.duration, 'time': ps}
-                info = self.producer_task(info)
+                item = {'frame': frame, 'size': size, "count": self.count, 'duration': cap.duration, 'time': ps}
+                item = self.producer_task(item)
                 # TODO 生产者队列缓存（有限超时，队列满时不会无限阻塞，便于 stop() 终止）
-                if not self.add_item(self.pro_que, info, block=block):
+                if not self.add_item(self.pro_que, item, block=block):
                     cap.stop()
                     break
                 pn = time.time()
