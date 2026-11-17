@@ -98,7 +98,7 @@ image=docker.dm-ai.cn/algorithm-research/ubuntu22.04-cuda12.1-cudnn8-py310:torch
 image=docker.dm-ai.cn/algorithm-research/ubuntu22.04-cuda12.1-cudnn8-py310:torch2.8-tensorrt8.6   # 28G torch2.8+tensorrt8.6镜像
 image=docker.dm-ai.cn/algorithm-research/ubuntu22.04-cuda12.1-cudnn8-py310:torch2.8-onnx1.23      # 18G torch2.8+onnx1.23镜像
 
-
+# 已经备份到https://cr.console.aliyun.com/repository/cn-guangzhou/python-image-rep/ubuntu22.04-cuda12.1-cudnn8-py310
 docker tag docker.dm-ai.cn/algorithm-research/ubuntu22.04-cuda12.1-cudnn8-py310:opencv panjinquan/ubuntu22.04-cuda12.1-cudnn8-py310:opencv
 
 ```

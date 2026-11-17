@@ -89,15 +89,20 @@ done
 # 确保本地是最新的
 git fetch --all
 git pull --all
-git checkout dev-pjq
+#git checkout dev-pjq
 # 迁移所有大于 100MB 的文件
 # git lfs migrate import --above=100MB --everything
-git remote rename origin old-origin
-git remote add origin https://gitcode.com/ai-sdk/Pytorch-Segment-Trainer.git
-# 如果出现错误：远程origin已经存在，则需要添加多仓库推送
-# git remote set-url --add origin https://gitcode.com/ai-sdk/Pytorch-Segment-Trainer.git
-git push -u origin --all   # 如果文件太大，建议逐个分支推送： git push -u origin master
-git push -u origin --tags  # 如果有标签，也需要推送
+# 关联远程地址
+git remote set-url origin https://gitcode.com/ai-sdk/Pytorch-Segment-Trainer.git
+#git remote set-url --add origin https://gitcode.com/ai-sdk/Pytorch-Segment-Trainer.git
+# 推送所有内容
+git push --mirror origin
+# 或者
+#git push -u origin --all   # 
+#git push -u origin --tags  # 如果有标签，也需要推送
+
+#如果文件太大，建议逐个分支推送： 
+git push -u origin master
 
 # git config core.filemode false # 解决文件权限问题
 # git reset --hard origin/dev

@@ -71,6 +71,7 @@ class ProducerConsumer(object):
         self.out_thr = threading.Thread(target=self.outputer, kwargs=self.cfg)
         self.out_thr.daemon = True
         self.out_thr.start()
+
         self.count = 0
         self.log("{:10s} start success  ={}".format(self.tag, self.cfg))
 
