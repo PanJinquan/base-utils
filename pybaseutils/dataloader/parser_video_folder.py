@@ -129,7 +129,7 @@ class VideoFolderDataset(parser_image_folder.FolderDataset):
         return frames
 
 
-if __name__ == '__main__':
+def test_example01():
     from classifier.transforms import build_transform
     from classifier.dataset import build_dataset
     from pybaseutils import image_utils
@@ -159,3 +159,35 @@ if __name__ == '__main__':
         images = image_utils.image_vstack(images=images)
         print(image.shape, label, video_file)
         image_utils.cv_show_image("image", images)
+
+
+def test_example02():
+    from pybaseutils import image_utils
+    video_dirs = ["/home/PKing/nasdata/tmp/tmp/fall/videos/Multiple-Cameras-Fall-Dataset/dataset-class"]
+    input_size = [224, 224]
+    transform = None
+    cfg = {"duration": 5, "freq": 2}
+    class_name = ["others", "fall", "down"]
+    dataset = VideoFolderDataset(image_dir=video_dirs,
+                                 transform=transform,
+                                 resample=False,
+                                 shuffle=False,
+                                 class_name=class_name,
+                                 input_size=input_size,
+                                 use_rgb=False,
+                                 cfg=cfg,
+                                 disp=True)
+    for i in range(len(dataset)):
+        data = dataset.__getitem__(10)
+        video_file, image, label = data["file"], data["image"], data["label"]
+        image = image.transpose((1, 2, 3, 0))
+        image = np.asarray((image * 0.5 + 0.5) * 255, dtype=np.uint8)
+        images = [image[i] for i in range(len(image))]
+        images = image_utils.image_vstack(images=images)
+        print(image.shape, label, video_file)
+        image_utils.cv_show_image("image", images)
+
+
+if __name__ == '__main__':
+    # test_example01()
+    test_example02()

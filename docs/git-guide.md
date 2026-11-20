@@ -39,7 +39,8 @@ git config --global --unset https.proxy
 - 两个不同仓库进行合并
 
 ```bash
-# 本地仓库：Pytorch-YOLOv8
+# 本地仓库：ultralytics-plus
+git clone https://github.com/PanJinquan/ultralytics-plus
 # 添加另一个仓库作为远程仓库：git remote add other-repo url/to/other-repo
 git remote add ultralytics https://githubfast.com/ultralytics/ultralytics
 
@@ -54,7 +55,7 @@ git push origin ultralytics
 git checkout main
 
 # 合并新分支到目标仓库的主分支main
-git merge other-repo-branch --allow-unrelated-histories
+git merge ultralytics --allow-unrelated-histories
  
 # 如果一切顺利，你可以将合并后的更改推送到远程目标仓库
 git push origin main
