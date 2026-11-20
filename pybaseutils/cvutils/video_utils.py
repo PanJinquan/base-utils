@@ -122,33 +122,47 @@ def get_video_sampling(freq, time, fps, random=False):
     return times, index
 
 
-def load_video(video_file, time=(0, -1), freq=0, size=(), use_rgb=False, random=False, **kwargs):
+def load_video(video_file, freq, nums=0, time=(0, -1), size=(224, 224), use_rgb=False, pad=True, shuffle=False):
     """
     加载视频文件，返回视频抽帧图像数据列表
     :param video_file:
-    :param time: 设置时间范围，默认值为(0, -1)，表示播放所有视频帧
     :param freq: 抽帧频率，默认值为视频帧率FPS
+    :param nums: 返回帧数
     :param size: 帧图像大小，默认值为视频原始大小
+    :param time: 设置时间范围，默认值为(0, -1)，表示播放所有视频帧
+    :param size:
     :param use_rgb:
-    :param kwargs:
+    :param pad:
     :return:
     """
     time = list(time)
     video_cap = get_video_capture(video_file)
-    width, height, numFrames, fps = get_video_info(video_cap, **kwargs)
+    width, height, numFrames, fps = get_video_info(video_cap, disp=False)
     if time[1] < 0: time[1] = numFrames / fps
-    video_time, video_index = get_video_sampling(freq, time, fps, random=random)
+    time[1] = min(time[1], numFrames / fps)
+    video_times, video_index = get_video_sampling(freq, time, fps, random=shuffle)
+    # TODO 居中裁剪
+    if nums > 0:  # TODO 时间轴居中截取
+        clip = (int(len(video_index) / 2 - nums / 2), int(len(video_index) / 2 + nums / 2))
+        clip = (max(clip[0], 0), min(clip[1], len(video_index)))
+        video_index = video_index[clip[0]:clip[1]]
+        video_times = video_times[clip[0]:clip[1]]
     frames = []
-    for t, count in zip(video_time, video_index):
+    for t, count in zip(video_times, video_index):
         video_cap.set(cv2.CAP_PROP_POS_FRAMES, count)
         ret, frame = video_cap.read()
         if not ret: break
-        if size: frame = image_utils.resize_image(frame, size=size)
+        if pad:
+            frame = image_utils.resize_image_padding(frame, size=size)
+        else:
+            frame = image_utils.resize_image(frame, size=size)
         if use_rgb: frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
         h, w = frame.shape[:2]
         data_info = {"count": count, "time": t, "frame": frame, "w": w, "h": h, "fps": fps}
         frames.append(data_info)
     video_cap.release()
+    if nums > 0:  # TODO 补充或裁剪nums
+        frames = (frames + [frames[-1]] * max(0, nums - len(frames)))[:nums]
     return frames
 
 
@@ -529,9 +543,8 @@ if __name__ == "__main__":
     # frames2video(image_dir, interval=1, vis=True)
     # video2gif(video_file, interval=15, func=resize_task, fps=3, use_pil=False, vis=True)
     # video2video(video_file, dst_file, vis=True)
-    video_file = "/home/PKing/Videos/aije-data/检查绝缘棒.mp4"
-    load_video(video_file, time=(0, -1), freq=2, size=(), use_rgb=False)
-
+    video_file = "/home/PKing/Videos/video3.mp4"
+    frames = load_video(video_file, time=(0, 5), nums=3, freq=2, size=(), use_rgb=False)
     times, index = get_video_sampling(freq=4, time=(0, 4), fps=20, random=False)
     print(times)
     print(index)
