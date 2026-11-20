@@ -70,8 +70,8 @@ class VideoFolderDataset(parser_image_folder.FolderDataset):
         """
         item = self.item_list[index]
         file, label, bbox = item["file"], item[self.label_index], item.get("bbox", [])
-        image = self.read_video(file, size=self.input_size, use_rgb=self.use_rgb, duration=self.duration,
-                                freq=self.freq, shuffle=self.shuffle)
+        image = self.read_video(file, freq=self.freq, seq_len=self.seq_len, size=self.input_size, use_rgb=self.use_rgb,
+                                duration=self.duration, shuffle=self.shuffle)
         label = np.asarray(label, dtype=np.int64)
         if len(image) > 0:
             if self.transform: image = self.transform(images=image)
@@ -94,38 +94,11 @@ class VideoFolderDataset(parser_image_folder.FolderDataset):
         buffer = np.asarray(buffer, dtype=np.float32)
         return buffer
 
-    def read_video(self, video_file, size=(224, 224), use_rgb=False, shuffle=False, **kwargs):
-        """
-        :param video_file:
-        :param size:
-        :param use_rgb:
-        :param freq: 抽帧频率
-        :param use_cut:
-        :return:
-        """
-        video_cap = video_utils.get_video_capture(video_file)
-        width, height, numFrames, fps = video_utils.get_video_info(video_cap, disp=False)
-        time = (0, numFrames / fps)
-        video_time, video_idx = video_utils.get_video_sampling(self.freq, time, fps, random=shuffle)
-        # TODO 居中裁剪
-        clip = (int(len(video_idx) / 2 - self.seq_len / 2), int(len(video_idx) / 2 + self.seq_len / 2))
-        clip = (max(clip[0], 0), min(clip[1], len(video_idx)))
-        video_idx = video_idx[clip[0]:clip[1]]
-        frames = []
-        for count in video_idx:
-            video_cap.set(cv2.CAP_PROP_POS_FRAMES, count)
-            ret, frame = video_cap.read()
-            if not ret: break
-            frame = image_utils.resize_image_padding(frame, size=size)
-            if use_rgb: frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
-            frames.append(frame)
-        if len(frames) < 3: return []  # 帧太少，无效视频
-        if len(frames) < self.seq_len:
-            pad = self.seq_len - len(frames)
-            images = [frames[-1]] * pad
-            frames += images
-        frames = frames[0:self.seq_len]
-        assert len(frames) == self.seq_len, "frames size error:{}".format(len(frames))
+    @staticmethod
+    def read_video(video_file, freq, seq_len, time=(0, -1), size=(224, 224), use_rgb=False, pad=True, shuffle=False,
+                   **kwargs):
+        frames = video_utils.load_video(video_file, nums=seq_len, freq=freq, time=time, size=size, use_rgb=use_rgb,
+                                        pad=pad, shuffle=shuffle)
         return frames
 
 
