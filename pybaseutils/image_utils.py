@@ -2024,13 +2024,15 @@ def image2base64(image: np.ndarray, prefix="", use_rgb=False) -> str:
     return bs64
 
 
-def base642image(image_bs64, use_rgb=False) -> np.ndarray:
+def base642image(image_bs64, prefix="", use_rgb=False) -> np.ndarray:
     """
     將二进制字符串图像image_base64解码为正常形式
     :param image_bs64: 二进制字符串图像
     :param use_rgb: True:返回RGB的图像, False:返回BGR格式的图像
     :return: 返回图像矩阵
     """
+    if prefix and prefix == image_bs64[0:len(prefix)]:
+        image_bs64 = image_bs64[len(prefix):]
     image_bs64 = bytes(image_bs64, 'utf-8')
     image = base64.b64decode(image_bs64)
     image = np.frombuffer(image, np.uint8)
