@@ -99,6 +99,7 @@ class VideoFolderDataset(parser_image_folder.FolderDataset):
                    **kwargs):
         frames = video_utils.load_video(video_file, nums=seq_len, freq=freq, time=time, size=size, use_rgb=use_rgb,
                                         pad=pad, shuffle=shuffle)
+        frames = [f['frame'] for f in frames]
         return frames
 
 

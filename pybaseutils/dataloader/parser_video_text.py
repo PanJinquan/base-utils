@@ -65,7 +65,7 @@ class VideoTextDataset(parser_image_text.TextDataset):
         """
         item = self.item_list[index]
         file, label, bbox = item["file"], item[self.label_index], item.get("bbox", [])
-        image = self.read_video(file, freq=self.freq, seq_len=self.seq_len, size=self.input_size, use_rgb=self.use_rgb,
+        image    = self.read_video(file, freq=self.freq, seq_len=self.seq_len, size=self.input_size, use_rgb=self.use_rgb,
                                 duration=self.duration, shuffle=self.shuffle)
         label = np.asarray(label, dtype=np.int64)
         if len(image) > 0:
@@ -94,6 +94,7 @@ class VideoTextDataset(parser_image_text.TextDataset):
                    **kwargs):
         frames = video_utils.load_video(video_file, nums=seq_len, freq=freq, time=time, size=size, use_rgb=use_rgb,
                                         pad=pad, shuffle=shuffle)
+        frames = [f['frame'] for f in frames]
         return frames
 
 
