@@ -122,7 +122,7 @@ def get_video_sampling(freq, time, fps, random=False):
     return times, index
 
 
-def load_video(video_file, freq, nums=0, time=(0, -1), size=(224, 224), use_rgb=False, pad=True, shuffle=False):
+def load_video(video_file, size, freq=-1, nums=-1, time=(0, -1), use_rgb=False, pad=True, shuffle=False):
     """
     加载视频文件，返回视频抽帧图像数据列表
     :param video_file:
@@ -130,7 +130,6 @@ def load_video(video_file, freq, nums=0, time=(0, -1), size=(224, 224), use_rgb=
     :param nums: 返回帧数
     :param size: 帧图像大小，默认值为视频原始大小
     :param time: 设置时间范围，默认值为(0, -1)，表示播放所有视频帧
-    :param size:
     :param use_rgb:
     :param pad:
     :return:
@@ -152,9 +151,9 @@ def load_video(video_file, freq, nums=0, time=(0, -1), size=(224, 224), use_rgb=
         video_cap.set(cv2.CAP_PROP_POS_FRAMES, count)
         ret, frame = video_cap.read()
         if not ret: break
-        if pad:
+        if size and pad:
             frame = image_utils.resize_image_padding(frame, size=size)
-        else:
+        elif size:
             frame = image_utils.resize_image(frame, size=size)
         if use_rgb: frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
         h, w = frame.shape[:2]
