@@ -110,7 +110,7 @@ image=docker.dm-ai.cn/algorithm-research/ubuntu22.04-cuda12.1-cudnn8-py310:torch
 image=nvidia/cuda:11.4.3-cudnn8-devel-ubuntu20.04 # 基础镜像
 docker run -it  -p 53682:80 -v `pwd`:/app $image /bin/bash
 # pip install torch==2.0.0 torchvision==0.15.1 torchaudio==2.0.1
-image=docker.dm-ai.cn/algorithm-research/ubuntu20.04-cuda11.4-cudnn8-py310:torch2.0   # 17G torch2.8镜像，包含pytorch、torchvision等
+image=docker.dm-ai.cn/algorithm-research/ubuntu20.04-cuda11.4-cudnn8-py310:torch2.0   # 17G torch2.0镜像，包含pytorch、torchvision等
 ```
 
 ## docker镜像py3.10-cuda12.1-cudnn8
