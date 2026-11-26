@@ -45,10 +45,18 @@ docker push image_ids:tag
 docker tag old-image new-image # 修改镜像名称
 
 # TODO 按需安装python3.10和python3-pip
+# ubuntu20.04默认安装python3.8 ,ubuntu22.04默认安装python3.10 
+# 安装python3.12 https://www.yisu.com/ask/63064459.html 
+# 安装python3.10 https://www.yisu.com/ask/9027454.html
 apt update
 apt install python3 -y
 ln -s /usr/bin/python3.10 /usr/bin/python 
 apt install python3-pip  # 可能安装的不是python3.10
+
+---------
+推荐在镜像安装：Miniforge3-24.7.1-2-Linux-x86_64.sh python3.12
+
+---------
 # apt install -y wget
 #wget http://mirrors.aliyun.com/pypi/get-pip.py && python3.10 get-pip.py
 #apt install python3.10-distutils && wget https://bootstrap.pypa.io/get-pip.py && python3.10 get-pip.py
@@ -76,12 +84,19 @@ apt-get update && apt-get install -y \
     libice6 \
     libfontconfig1 \
     libfreetype6
-pip install opencv-python opencv-contrib-python scikit-image scikit-learn
+    
+
+pip install opencv-python==4.11.0.86 opencv-contrib-python==4.11.0.86 scikit-image==0.25.2 scikit-learn==1.6.1 scipy==1.15.2
+pip install matplotlib==3.10.1 pillow==10.4.0 pandas==2.2.3
+pip install torch==2.0.0 torchvision==0.15.1 torchaudio==2.0.1
+
 image=docker.dm-ai.cn/algorithm-research/ubuntu22.04-cuda12.1-cudnn8-py310:opencv
 
 # TODO 安装pytorch等基础开发库
 pip install torch==2.8.0 torchvision==0.23.0 torchaudio==2.8.0
 image=docker.dm-ai.cn/algorithm-research/ubuntu22.04-cuda12.1-cudnn8-py310:torch2.8
+# 检测cuda是否可用： python -c "import torch; print(torch.cuda.is_available())"
+
 
 # TODO 安装tensorrt等基础开发库
 pip install tensorrt==8.6.1 pycuda # 目前适配版本
@@ -89,10 +104,19 @@ image=docker.dm-ai.cn/algorithm-research/ubuntu22.04-cuda12.1-cudnn8-py310:torch
 
 ```
 
-## docker镜像
 
+## docker镜像py3.10-cuda11.4-cudnn8.5
 ```bash
-image=nvidia/cuda:12.1.0-cudnn8-devel-ubuntu22.04 # 基础镜像
+image=nvidia/cuda:11.4.3-cudnn8-devel-ubuntu20.04 # 基础镜像
+docker run -it  -p 53682:80 -v `pwd`:/app $image /bin/bash
+# pip install torch==2.0.0 torchvision==0.15.1 torchaudio==2.0.1
+image=docker.dm-ai.cn/algorithm-research/ubuntu20.04-cuda11.4-cudnn8-py310:torch2.0   # 17G torch2.8镜像，包含pytorch、torchvision等
+```
+
+## docker镜像py3.10-cuda12.1-cudnn8
+```bash
+# docker pull docker.1ms.run/{image}
+image=nvidia/cuda:12.1.0-cudnn8-devel-ubuntu22.04 # 基础镜像 
 image=docker.dm-ai.cn/algorithm-research/ubuntu22.04-cuda12.1-cudnn8-py310:opencv                 # 10G python opencv镜像
 image=docker.dm-ai.cn/algorithm-research/ubuntu22.04-cuda12.1-cudnn8-py310:torch2.8               # 17G torch2.8镜像，包含pytorch、torchvision等
 image=docker.dm-ai.cn/algorithm-research/ubuntu22.04-cuda12.1-cudnn8-py310:torch2.8-tensorrt8.6   # 28G torch2.8+tensorrt8.6镜像

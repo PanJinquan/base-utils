@@ -122,12 +122,12 @@ def get_video_sampling(freq, time, fps, random=False):
     return times, index
 
 
-def load_video(video_file, size, freq=-1, nums=-1, time=(0, -1), use_rgb=False, pad=True, shuffle=False):
+def load_video(video_file, size, freq=-1, nums=-1, time=(0, -1), use_rgb=False, pad=False, shuffle=False):
     """
     加载视频文件，返回视频抽帧图像数据列表
     :param video_file:
     :param freq: 抽帧频率，默认值为视频帧率FPS
-    :param nums: 返回帧数
+    :param nums: 返回帧数,-1表示不限制返帧数
     :param size: 帧图像大小，默认值为视频原始大小
     :param time: 设置时间范围，默认值为(0, -1)，表示播放所有视频帧
     :param use_rgb:
@@ -542,8 +542,8 @@ if __name__ == "__main__":
     # frames2video(image_dir, interval=1, vis=True)
     # video2gif(video_file, interval=15, func=resize_task, fps=3, use_pil=False, vis=True)
     # video2video(video_file, dst_file, vis=True)
-    video_file = "/home/PKing/Videos/video3.mp4"
-    frames = load_video(video_file, time=(0, 5), nums=3, freq=2, size=(), use_rgb=False)
+    video_file = "/home/PKing/Videos/人脸检测.mp4"
+    frames = load_video(video_file, time=(0, 100), nums=-1, freq=2, size=(), use_rgb=False)
     times, index = get_video_sampling(freq=4, time=(0, 4), fps=20, random=False)
     print(times)
     print(index)

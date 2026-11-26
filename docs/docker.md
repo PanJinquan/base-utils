@@ -52,6 +52,7 @@ docker run hello-world
 ```
 
 ## docker启动方法
+
 ```bash
 docker run -it --rm --gpus all -p 5002:5002 -v `pwd`:/app $image /bin/bash
 # --rm 容器退出时自动删除容器
@@ -85,9 +86,10 @@ docker run -it --rm --user 1000:1000 --entrypoint /bin/bash -v `pwd`:/app $image
 - 保存文件并重启 Docker 服务： sudo systemctl daemon-reload && sudo systemctl restart docker
 - 验证配置是否生效: docker pull hello-world
 
-
 ## 阿里云docker镜像仓库
+
 - 地址： https://cr.console.aliyun.com/cn-guangzhou/instance/namespaces
+
 ```bash
 # 1. 登录阿里云 Container Registry
 aliyun=crpi-r7ny3w7dyvydm6vb.cn-guangzhou.personal.cr.aliyuncs.com
@@ -100,9 +102,7 @@ docker push $aliyun/python-image-rep/py3.10-cuda11.7-cudnn8.5-torch2.0:[镜像�
 
 ```
 
-
 ## 镜像操作
-
 
 ```bash
 # 登录docker: 
@@ -167,6 +167,8 @@ apt install -y libtbb-dev libatlas-base-dev gfortran
 - 国内镜像： https://dockers.xuanyuan.me/image/nvidia/cuda ，如果要拉镜像，则使用docker-0.unsee.tech/{原始镜像名称}
 - https://dockers.xuanyuan.me/ docker.1ms.run/{原始镜像名称}
 
+> py3.10-cuda11.7-cudnn8.5
+
 ```bash
 #TODO 可以添加--name $name 指定容器别名
 #image="docker.dm-ai.cn/algorithm-research/py38-cuda11.2-cudnn8.1-ubuntu18.04:latest"
@@ -190,7 +192,11 @@ image="docker.dm-ai.cn/algorithm-research/panjinquan/ubuntu20.04-py3.11-cuda12.1
 # cuda12.1 https://hub.docker.com/r/nvidia/cuda/tags?name=12.1
 docker pull nvidia/cuda:12.1.0-cudnn8-devel-ubuntu20.04 # nvidia-docker基础镜像,无python
 
+```
 
+> py3.10-cuda11.3-cudnn8.1
+
+```bash
 # TODO
 docker pull nvidia/cuda:11.2.2-cudnn8-devel-ubuntu18.04 # nvidia-docker基础镜像,无python
 image=nvidia/cuda:11.2.0-cudnn8-devel-ubuntu18.04 # nvidia-docker基础镜像,无python

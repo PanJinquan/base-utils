@@ -1638,19 +1638,22 @@ def zip_file(src, dst=None, s=None):
     return dst
 
 
-def json2jsonl(json_file: str, jsonl_out="./data.jsonl"):
+
+def json2jsonl(json_data, jsonl_out="./data.jsonl"):
     """
     将json转换为jsonl
-    :param json_file: json文件目录或json文件路径
+    :param json_data: json文件目录、json文件路径、List[dict]
     :param jsonl_out:
     :return:
     """
     data_list = []
-    if json_file.endswith(".json"):
-        with open(json_file, 'r', encoding='utf-8') as f:
+    if isinstance(json_data, list):
+        data_list = json_data
+    elif json_data.endswith(".json"):
+        with open(json_data, 'r', encoding='utf-8') as f:
             data_list = json.load(f)  # 假设 data 是一个列表
-    elif os.path.isdir(json_file):
-        files = glob.glob(os.path.join(json_file, "*.json"))
+    elif os.path.isdir(json_data):
+        files = glob.glob(os.path.join(json_data, "*.json"))
         for file in files:
             with open(file, 'r', encoding='utf-8') as f:
                 data = json.load(f)  # 假设 data 是一个字典
@@ -1660,7 +1663,6 @@ def json2jsonl(json_file: str, jsonl_out="./data.jsonl"):
             f.write(json.dumps(item, ensure_ascii=False) + '\n')
     print(f"转换成功，保存文件：{jsonl_out} ,共{len(data_list)}条记录")
     return data_list
-
 
 def jsonl2json(jsonl_file: str, json_out="./data.json"):
     """

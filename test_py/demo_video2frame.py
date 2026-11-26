@@ -23,9 +23,7 @@ def video2frames_demo(root, out, prefix="", vis=False):
 
 
 if __name__ == "__main__":
-    root = "/home/PKing/edudata/dataset/AIJE/【TOP】技能人才系统_数据集管理/06-联通岗评/02-训练数据/联通入户布线_20260130_180400（补充打胶专题）/20260130_180400.mp4"
-    root = "/media/PKing/dev1/project/ai-cv-service/data/video1.avi"
+    root = "/home/PKing/Videos/aicq"
     out = os.path.join(os.path.dirname(root), "frames")
-    prefix = "image"
-    # out = os.path.join(root, "frames")
+    prefix = "frame"
     video2frames_demo(root, out, prefix=prefix)

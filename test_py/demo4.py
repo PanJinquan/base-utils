@@ -8,12 +8,10 @@
 # --------------------------------------------------------
 """
 
-import queue
+import cv2
+from pybaseutils import image_utils
 
-q = queue.Queue(maxsize=10)
-q.put(1)
-q.put(2)
-print(q.qsize())
-q.queue.clear()
-print(q.qsize())
-
+image_file = "/home/PKing/Pictures/dataset/红色.png"
+image = image_utils.read_image(image_file, use_rgb=True)
+image_utils.show_image("image", image)
+cv2.imwrite("image.png", image)
