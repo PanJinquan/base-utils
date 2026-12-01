@@ -157,7 +157,7 @@ class ProducerConsumer(object):
                 data = self.pro_que.get_window(self.cfg['wsize'], step=self.cfg['step'], block=True,
                                                timeout=self.timeout)
                 if not data: continue
-                print("window=", [d['count'] for d in data])
+                # print("window=", [d['count'] for d in data])
                 cs = time.time()  # 消费者接收到数据的时间戳
                 outs = self.consumer_tasks(data)
                 if isinstance(outs, dict): outs = [outs]
