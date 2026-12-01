@@ -112,7 +112,9 @@ class Queue():
         if self.qsize() >= wsize:
             data1 = self.pop_items(nums=step, block=block, timeout=timeout)
             data2 = self.get_items(nums=wsize - step)
-            return data1 + data2
+            datas = data1 + data2
+            if len(datas) > wsize: datas = datas[:wsize]
+            return datas
         return []
 
     def clear(self):

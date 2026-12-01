@@ -33,7 +33,7 @@ class ProducerConsumer(object):
             "fps": 10,                   # 抽帧频率
             "wsize": 10,                 # 获得数据的窗口大小(相当于batch_size)
             "scale": 1.0,                # 图像缩放倍率
-            "step": 1,                   # 获得数据窗口滑动步长
+            "step": 1,                   # 数据窗口滑动步长
             "log_freq": 1,               # 日志打印频率,
             "input_format": "yuyv422",   # 摄像头输入格式 "mjpeg"、"yuyv422"
         }
@@ -254,6 +254,7 @@ if __name__ == '__main__':
         "video": "data/video/test-video.mp4",
         "fps": 5,
         "wsize": 5,  #
+        "step": 6,  #
         # "size": (1920, 1080),
         # "size": (1280, 720),
         "size": (),
