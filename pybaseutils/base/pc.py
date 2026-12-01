@@ -33,7 +33,7 @@ class ProducerConsumer(object):
             "fps": 10,                   # 抽帧频率
             "wsize": 10,                 # 获得数据的窗口大小(相当于batch_size)
             "scale": 1.0,                # 图像缩放倍率
-            "overlap": 0.5,              # 获得数据重叠率
+            "step": 1,                   # 获得数据窗口滑动步长
             "log_freq": 1,               # 日志打印频率,
             "input_format": "yuyv422",   # 摄像头输入格式 "mjpeg"、"yuyv422"
         }
@@ -41,7 +41,7 @@ class ProducerConsumer(object):
         self.timeout = timeout
         self.tag = self.__class__.__name__
         self.log = kwargs.get('log', print) if kwargs.get('log', print) else print
-        self.cfg = kwargs
+        self.cfg = {"step": 1, "wsize": 10, **kwargs}
         # 数据流： 生产者数据处理--> 生产者队列缓存 --> 消费者数据处理 --> 消费者队列缓存 --> 发送任务循环处理。
         self.pro_que: list_queue.Queue = None  # 生产者队列数据
         self.con_que: list_queue.Queue = None  # 消费者队列数据
@@ -154,9 +154,10 @@ class ProducerConsumer(object):
             try:
                 if self.state <= 0: break
                 # item = self.queue.pop() # 返回一个元素
-                data = self.pro_que.get_window(wsize=self.cfg['wsize'], overlap=self.cfg['overlap'],
-                                               block=True, timeout=self.timeout)
+                data = self.pro_que.get_window(self.cfg['wsize'], step=self.cfg['step'], block=True,
+                                               timeout=self.timeout)
                 if not data: continue
+                print("window=", [d['count'] for d in data])
                 cs = time.time()  # 消费者接收到数据的时间戳
                 outs = self.consumer_tasks(data)
                 if isinstance(outs, dict): outs = [outs]
@@ -253,7 +254,6 @@ if __name__ == '__main__':
         "video": "data/video/test-video.mp4",
         "fps": 5,
         "wsize": 5,  #
-        "overlap": 0.5,
         # "size": (1920, 1080),
         # "size": (1280, 720),
         "size": (),

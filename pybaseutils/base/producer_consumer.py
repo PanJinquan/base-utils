@@ -20,17 +20,17 @@ thread_lock = threading.Lock()
 
 
 class ProducerConsumer:
-    def __init__(self, winsize=3, overlap=0.0, max_workers=2, **kwargs) -> None:
+    def __init__(self, winsize=3, step=1, max_workers=2, **kwargs) -> None:
         """
-        :param winsize:
-        :param overlap:
-        :param max_workers:
+        :param winsize: 窗口大小
+        :param step: 滑动窗口步长
+        :param max_workers: 最大线程数
         :param kwargs:
         """
         self.tag = self.__class__.__name__
         self.log = kwargs.get('log', print) if kwargs.get('log', print) else print
         self.winsize = winsize
-        self.overlap = overlap
+        self.step = step
         self.max_workers = max_workers
         self.kwargs = kwargs
         self.producer = list_queue.Queue(maxsize=self.winsize)  # 生产者
@@ -80,11 +80,11 @@ class ProducerConsumer:
         while True:
             # winsize = self.producer.qsize() if self.producer_end else self.winsize
             if self.producer_end and self.producer.qsize() <= self.winsize:
-                winsize, overlap = self.producer.qsize(), 0  # TODO 如果生产者已经结束，则一次性处理剩余的数据
+                winsize, step = self.producer.qsize(), 0  # TODO 如果生产者已经结束，则一次性处理剩余的数据
             else:
-                winsize, overlap = self.winsize, self.overlap
+                winsize, step = self.winsize, self.step
             while self.producer.qsize() >= winsize > 0 and len(future) < self.max_workers:
-                data = self.producer.get_window(wsize=winsize, overlap=overlap, block=False)  # 提取窗口数据
+                data = self.producer.get_window(winsize, step=step, block=False)  # 提取窗口数据
                 f = pool.submit(task, data, args, **kwargs)
                 future.append(f)
                 self.log(f"tid={id(f)} producer={self.producer.qsize()} consumer={self.consumer.qsize()} "
@@ -115,7 +115,7 @@ class ProducerConsumer:
         thread.start()
 
 
-def example(text, video, realtime=False, freq=2, wintime=3, overlap=0.5, max_workers=2, delay=20, vis=True, **kwargs):
+def example(text, video, realtime=False, freq=2, wintime=3, step=1, max_workers=2, delay=20, vis=True, **kwargs):
     """
     实时分析功能，从视频中提取帧进行分析
     :param text: 用户问题/任务描述
@@ -123,12 +123,12 @@ def example(text, video, realtime=False, freq=2, wintime=3, overlap=0.5, max_wor
     :param realtime: 是否实时处理视频帧，实时处理会丢弃很多视频帧，非实时会处理所有视频帧，但视频播放会很卡顿
     :param freq: 视频帧提取频率（Hz）
     :param wintime:  窗口时间长度，单位秒
-    :param overlap: 滑动窗口重叠比例
+    :param step: 滑动窗口步长
     :param max_workers: 视频处理线程数
     :return:
     """
     winsize = int(wintime * freq)
-    pc = ProducerConsumer(winsize=winsize, overlap=overlap, max_workers=max_workers, **kwargs)
+    pc = ProducerConsumer(winsize=winsize, step=step, max_workers=max_workers, **kwargs)
     # TODO 打开视频文件或摄像头
     w, h, num_frames, fps = image_utils.get_video_info(video)
     fpm = 1 / fps

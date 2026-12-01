@@ -96,11 +96,11 @@ class Queue():
         while self.qsize() >= self.maxsize and not block: self.pop()
         return self.queue.put(item, block=block, timeout=timeout)
 
-    def get_window(self, wsize=1, overlap=0.0, block=True, timeout=None):
+    def get_window(self, wsize=1, step=1, block=True, timeout=None):
         """
         获取队列的窗口数据
         :param wsize: 窗口大小
-        :param overlap: 窗口重叠率
+        :param step 窗口滑动步长
         :param block: 是否阻塞等待
         :param timeout: 超时时间
         :return: 队列窗口数据
@@ -110,9 +110,8 @@ class Queue():
             time.sleep(0.05)
             if isinstance(timeout, numbers.Number) and (time.time() - t1) > timeout: break
         if self.qsize() >= wsize:
-            size = int(wsize * overlap)
-            data1 = self.pop_items(nums=wsize - size, block=block, timeout=timeout)
-            data2 = self.get_items(nums=size)
+            data1 = self.pop_items(nums=step, block=block, timeout=timeout)
+            data2 = self.get_items(nums=wsize - step)
             return data1 + data2
         return []
 
@@ -124,14 +123,10 @@ class Queue():
 
 if __name__ == '__main__':
     q = Queue(maxsize=3)
-    q.put({"file": "1.jpg"})
-    q.put({"file": "2.jpg"})
-    q.put({"file": "3.jpg"})
-    q.put({"file": "4.jpg"})
-    q.put({"file": "5.jpg"})
-    print(q.get_queue())
-    print(q.get(0))
-    print(q.get_queue())
-    print(q.pop(3))
-    print(q.get_queue())
-    print(1 / 2)
+    for i in range(10):
+        q.put({"file": f"{i:04d}.jpg"})
+    # print(q.get_queue())
+    # print(q.get(0))
+    # print(q.get_queue())
+    # print(q.pop(3))
+    # print(q.get_queue())
