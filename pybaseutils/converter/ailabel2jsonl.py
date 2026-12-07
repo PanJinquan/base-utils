@@ -88,5 +88,5 @@ def json2jsonl(data_root, output="", phase="train"):
 
 
 if __name__ == "__main__":
-    data_root = "/home/PKing/Pictures/media/aicq-ailabel"
-    json2jsonl(data_root)
+    data_root = "/home/PKing/edudata/dataset/AICQ/dataset/aicq-jev/train"
+    ailabel2jsonl.json2jsonl(data_root)
