@@ -35,7 +35,26 @@ def get_media_type(anno):
         raise ValueError("unknown media type={}".format(anno['file_type']))
 
 
-def get_jev_data(file, dir, phase="train"):
+def get_video_fps(path, fps=-1):
+    """
+    获取视频的fps
+    :param path: 视频路径
+    :param fps: 视频fps
+    :return: fps
+    """
+    if fps > 0: return fps
+    width, height, num_frames, vfps = video_utils.get_video_info(path, disp=False)
+    t = num_frames / vfps
+    if t < 1.0:
+        fps = 4
+    elif t < 2.0:
+        fps = 3
+    else:
+        fps = 2
+    return fps
+
+
+def get_jev_data(file, dir, fps=3, phase="train"):
     outs = []
     try:
         anno = json_utils.load_json(file)
@@ -46,6 +65,7 @@ def get_jev_data(file, dir, phase="train"):
         idxs = f"{uuid.uuid4().hex}"
         path = file_utils.get_file_name(os.path.dirname(file), dir)
         path = os.path.join(path, name)
+        fps = get_video_fps(os.path.join(dir, path), fps=fps)
         if media_type == "video":
             data['state']['video'] = "<video:1>"
             media = [{"type": "video", "path": path, "fps": 3}]
@@ -69,11 +89,12 @@ def get_jev_data(file, dir, phase="train"):
     return outs
 
 
-def json2jsonl(data_root, output="", phase="train"):
+def json2jsonl(data_root, output="", fps=-1, phase="train"):
     """
     实现将json数据转换为jsonl
     :param data_root:
     :param output:
+    :param fps: 视频fps,默认-1,根据视频时长自动计算
     :return:
     """
     dir, name = os.path.split(data_root)
@@ -81,12 +102,12 @@ def json2jsonl(data_root, output="", phase="train"):
     files = file_utils.get_files_list(data_root, postfix=["*.json"])
     datas = []
     for file in tqdm(files):
-        outs = get_jev_data(file, dir=dir, phase=phase)
+        outs = get_jev_data(file, dir=dir, fps=fps, phase=phase)
         if outs: datas.extend(outs)
     file_utils.json2jsonl(datas, output)
     return datas
 
 
 if __name__ == "__main__":
-    data_root = "/home/PKing/edudata/dataset/AICQ/dataset/aicq-jev/train"
-    ailabel2jsonl.json2jsonl(data_root)
+    data_root = "/home/PKing/edudata/dataset/AICQ/dataset/aicq-jev/test"
+    json2jsonl(data_root)
