@@ -22,6 +22,12 @@ chmod +x NVIDIA-Linux-x86_64-535.161.07.run
 
 ```
 
+## 安装nvcc
+```bash
+# 通过 pip 安装的 cuda-toolkit 只包含运行库，不包含编译器 nvcc, 可以使用 conda 安装
+conda install -c nvidia cuda-nvcc
+```
+
 ## 卸载cuDNN
 
 - 卸载cudnn: https://blog.csdn.net/qq_45779334/article/details/123168792

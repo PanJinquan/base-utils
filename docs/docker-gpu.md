@@ -2,6 +2,8 @@
 
 - docker login hub.docker.com 
 - docker login docker.dm-ai.cn
+- 搜索镜像资源： https://xuanyuan.cloud/ (推荐) 18816795706/WA1
+- pytorch镜像资源：https://xuanyuan.cloud/r/pytorch/pytorch/tags
 
 
 ## nvidia基础镜像
@@ -61,7 +63,9 @@ apt install python3-pip  # 可能安装的不是python3.10
 #wget http://mirrors.aliyun.com/pypi/get-pip.py && python3.10 get-pip.py
 #apt install python3.10-distutils && wget https://bootstrap.pypa.io/get-pip.py && python3.10 get-pip.py
 # 设置默认python,通过whereis python3.10
+pip config set global.break-system-packages true
 pip config set global.index-url https://pypi.tuna.tsinghua.edu.cn/simple
+
 # TODO 安装opencv-python等基础开发库
 apt-get update && apt-get install -y \
     libxcb1 \
@@ -85,14 +89,18 @@ apt-get update && apt-get install -y \
     libfontconfig1 \
     libfreetype6
     
-
-pip install opencv-python==4.11.0.86 opencv-contrib-python==4.11.0.86 scikit-image==0.25.2 scikit-learn==1.6.1 scipy==1.15.2
+# 安装基础库
+#pip install opencv-python==4.11.0.86 opencv-contrib-python==4.11.0.86 
+pip install opencv-python-headless==4.11.0.86 opencv-contrib-python-headless==4.11.0.86 
+pip install scikit-image==0.25.2 scikit-learn==1.6.1 scipy==1.15.2
 pip install matplotlib==3.10.1 pillow==10.4.0 pandas==2.2.3
-pip install torch==2.0.0 torchvision==0.15.1 torchaudio==2.0.1
+# 测试opencv-python
+python3 -c "import cv2; print('OpenCV version:', cv2.__version__)"
+
 
 image=docker.dm-ai.cn/algorithm-research/ubuntu22.04-cuda12.1-cudnn8-py310:opencv
-
 # TODO 安装pytorch等基础开发库
+#pip install torch==2.0.0 torchvision==0.15.1 torchaudio==2.0.1
 pip install torch==2.8.0 torchvision==0.23.0 torchaudio==2.8.0
 image=docker.dm-ai.cn/algorithm-research/ubuntu22.04-cuda12.1-cudnn8-py310:torch2.8
 # 检测cuda是否可用： python -c "import torch; print(torch.cuda.is_available())"
@@ -124,16 +132,30 @@ image=docker.dm-ai.cn/algorithm-research/ubuntu22.04-cuda12.1-cudnn8-py310:torch
 
 # 已经备份到https://cr.console.aliyun.com/repository/cn-guangzhou/python-image-rep/ubuntu22.04-cuda12.1-cudnn8-py310
 docker tag docker.dm-ai.cn/algorithm-research/ubuntu22.04-cuda12.1-cudnn8-py310:opencv panjinquan/ubuntu22.04-cuda12.1-cudnn8-py310:opencv
-
 ```
+
+## docker镜像py3.11-cuda12.9-cudnn9
+```bash
+image=docker.xuanyuan.run/pytorch/pytorch:2.8.0-cuda12.9-cudnn9-devel # 基础镜像
+docker run -it  -p 53682:80 -v `pwd`:/app $image /bin/bash
+image=docker.dm-ai.cn/algorithm-research/ubuntu22.04-cuda12.9-cudnn9-py311-torch2.8:llm  # 17G torch2.0镜像，包含pytorch、torchvision等
+```
+
+## docker镜像py3.12-cuda12.6-cudnn9
+```bash
+image=docker.xuanyuan.run/pytorch/pytorch:2.14.0-cuda12.6-cudnn9-devel # 基础镜像
+docker run -it  -p 53682:80 -v `pwd`:/app $image /bin/bash
+image=docker.dm-ai.cn/algorithm-research/ubuntu22.04-cuda12.6-cudnn9-py312-torch2.14:llm  # 17G torch2.0镜像，包含pytorch、torchvision等
+```
+
 
 ## 阿里云docker镜像仓库
 - 地址： https://cr.console.aliyun.com/cn-guangzhou/instance/namespaces
 ```bash
 # 1. 登录阿里云 Container Registry
 aliyun=crpi-r7ny3w7dyvydm6vb.cn-guangzhou.personal.cr.aliyuncs.com
-docker login --username=390737991@qq.com $aliyun
-#2. 从Registry中拉取镜像
+docker login --username=390737991@qq.com $aliyun   # 23
+# 2. 从Registry中拉取镜像
 docker pull $aliyun/python-image-rep/py3.10-cuda11.7-cudnn8.5-torch2.0:[镜像版本号]
 # 3. 将镜像推送到Registry
 docker tag docker.dm-ai.cn/algorithm-research/ubuntu22.04-cuda12.1-cudnn8-py310:torch2.8-tensorrt8.6   $aliyun/python-image-rep/ubuntu22.04-cuda12.1-cudnn8-py310:torch2.8-tensorrt8.6

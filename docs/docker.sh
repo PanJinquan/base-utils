@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-
+image="docker/$(basename "$PWD" | tr '[:upper:]' '[:lower:]'):latest"
 #image=docker.dm-ai.cn/algorithm-research/calligraphy/py3.8-cuda11.0-cudnn8-trt8.4-torch1.7:v2
 #image=docker.dm-ai.cn/algorithm-research/py38-cuda11.2-cudnn8.1-ubuntu18.04:torch1.8.1-trt8.4
 #sudo docker run -it --gpus all -p 40000:80 -v `pwd`:/app $image /bin/bash

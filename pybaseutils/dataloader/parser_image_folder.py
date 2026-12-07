@@ -74,8 +74,8 @@ if __name__ == '__main__':
     from pybaseutils import image_utils
     from torchvision import transforms
 
-    image_dir = ['/home/PKing/edudata/dataset/AICQ/dataset/aicq-action/data-2026-10-21/crops']
-    class_name = ['手与笔有接触','手与粉色开襟衣服有接触,手与蓝色开襟衣服有接触']
+    image_dir = ['/home/PKing/edudata/dataset/dataset/Plants/PlantNet-300K/images/test']
+    class_name ="/home/PKing/edudata/dataset/dataset/Plants/PlantNet-300K/names235.txt"
     input_size = [224, 224]
     rgb_mean = [0., 0., 0.]
     rgb_std = [1.0, 1.0, 1.0]

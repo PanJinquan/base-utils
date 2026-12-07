@@ -43,8 +43,8 @@ def get_jev_data(file, dir, phase="train"):
         media_type = get_media_type(anno)
         data = anno["jev"]
         question = data.pop("question")
-        idx = f"{uuid.uuid4().hex}"
-        path = file_utils.get_file_name(os.path.dirname(file), os.path.dirname(dir))
+        idxs = f"{uuid.uuid4().hex}"
+        path = file_utils.get_file_name(os.path.dirname(file), dir)
         path = os.path.join(path, name)
         if media_type == "video":
             data['state']['video'] = "<video:1>"
@@ -59,7 +59,7 @@ def get_jev_data(file, dir, phase="train"):
         for i, ques in enumerate(question):
             r = check_question(ques)
             item = copy.deepcopy(data)
-            item['id'] = f"{idx}_{i:04d}"
+            item['id'] = f"{idxs}_{i:04d}"
             target = ques.pop("target")
             item.update({"question": ques, "target": target})
             outs.append(item)
