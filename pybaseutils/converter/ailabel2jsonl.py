@@ -35,7 +35,7 @@ def get_media_type(anno):
         raise ValueError("unknown media type={}".format(anno['file_type']))
 
 
-def get_video_fps(path, fps=-1):
+def get_video_fps(path: str, fps=-1):
     """
     获取视频的fps
     :param path: 视频路径
@@ -49,8 +49,10 @@ def get_video_fps(path, fps=-1):
         fps = 4
     elif t < 2.0:
         fps = 3
-    else:
+    elif t < 3.0:
         fps = 2
+    else:
+        fps = 1
     return fps
 
 
@@ -68,7 +70,7 @@ def get_jev_data(file, dir, fps=3, phase="train"):
         fps = get_video_fps(os.path.join(dir, path), fps=fps)
         if media_type == "video":
             data['state']['video'] = "<video:1>"
-            media = [{"type": "video", "path": path, "fps": 3}]
+            media = [{"type": "video", "path": path, "fps": fps}]
         elif media_type == "image":
             data['state']['image'] = "<image:1>"
             media = [{"type": "image", "path": path, "w": w, "h": h}]
@@ -109,5 +111,5 @@ def json2jsonl(data_root, output="", fps=-1, phase="train"):
 
 
 if __name__ == "__main__":
-    data_root = "/home/PKing/edudata/dataset/AICQ/dataset/aicq-jev/test"
+    data_root = "/home/PKing/edudata/dataset/AICQ/dataset/aicq-jev/train"
     json2jsonl(data_root)
