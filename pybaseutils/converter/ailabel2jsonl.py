@@ -42,6 +42,7 @@ def get_video_fps(path: str, fps=-1):
     :param fps: 视频fps
     :return: fps
     """
+    assert os.path.exists(path), f"path not exists={path}"
     if fps > 0: return fps
     width, height, num_frames, vfps = video_utils.get_video_info(path, disp=False)
     t = num_frames / vfps
