@@ -28,13 +28,14 @@ class ProducerConsumer(object):
         :param timeout: 超时时间
         :param kwargs:  配置参数
         {
-            "size": (1920, 1080),        # 图像分辨率(w,h)， size=()表示原始分辨率
-            "video": "video.mp4",        # 视频ID或者视频文件
-            "fps": 10,                   # 抽帧频率
             "wsize": 10,                 # 获得数据的窗口大小(相当于batch_size)
-            "scale": 1.0,                # 图像缩放倍率
             "step": 1,                   # 数据窗口滑动步长
             "log_freq": 1,               # 日志打印频率,
+            # TODO 以下是摄像头/视频参数配置，仅在producer中有使用
+            "video": "video.mp4",        # 视频ID或者视频文件
+            "size": (1920, 1080),        # 图像分辨率(w,h)， size=()表示原始分辨率
+            "scale": 1.0,                # 图像缩放倍率
+            "fps": 10,                   # 抽帧频率
             "input_format": "yuyv422",   # 摄像头输入格式 "mjpeg"、"yuyv422"
         }
         """
@@ -120,6 +121,7 @@ class ProducerConsumer(object):
     def output_task(self, data, **kwargs):
         """输出任务处理"""
         self.log("output", data)
+        return data
 
     def consumer_tasks(self, data: List, **kwargs):
         """

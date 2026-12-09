@@ -22,6 +22,12 @@ def resize_android(frame):
     return frame
 
 
+def resize_video(frame):
+    h, w = frame.shape[:2]
+    frame = image_utils.resize_image(frame, size=(None, 640))  # android-video
+    return frame
+
+
 def resize_fun(frame):
     h, w = frame.shape[:2]
     frame = image_utils.resize_image(frame, size=(248, None))
@@ -35,6 +41,12 @@ def android_gif():
     # video_file = "/media/dm/新加卷/SDK/CSDN/双目测距/demo/image-nouse-wls.mp4"
     video_file = "/home/PKing/nasdata/tmp/tmp/pressure_meter/code/video02-android.mp4"
     video_utils.video2gif(video_file, interval=3, func=resize_android, fps=10, use_pil=False, vis=True)
+
+
+def video_gif():
+    # video_file = "/media/dm/新加卷/SDK/CSDN/双目测距/demo/image-nouse-wls.mp4"
+    video_file = "/media/PKing/dev1/project/AI-Labelme/docs/视频跟踪目标标注.mp4"
+    video_utils.video2gif(video_file, interval=12, func=resize_video, fps=8, use_pil=False, vis=True)
 
 
 def python_gif():
@@ -55,5 +67,6 @@ def image_gif():
 if __name__ == "__main__":
     """博文GIF图不能超过5M"""
     # image_gif()
-    android_gif()
+    # android_gif()
     # python_gif()
+    video_gif()
