@@ -76,6 +76,12 @@ class ProducerConsumer(object):
         self.count = 0
         self.log("{:10s} start success  ={}".format(self.tag, self.cfg))
 
+    def busy(self):
+        """判断生产者队列是否已满"""
+        if self.pro_que:
+            return self.pro_que.qsize() >= self.pro_que.maxsize
+        return False
+
     def running(self):
         """获得系统运行状态"""
         return self.state == 1
