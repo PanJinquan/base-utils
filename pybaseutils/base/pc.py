@@ -120,22 +120,22 @@ class ProducerConsumer(object):
         self.log("{:10s} run outputer   ={}".format(self.tag, self.out_thr))
         while True:
             if self.state <= 0: break
-            data = self.con_que.pop(block=True, timeout=self.timeout)  # 获得消费者返回的数据
-            if data: self.output_task(data, **kwargs)
+            item = self.con_que.pop(block=True, timeout=self.timeout)  # 获得消费者返回的数据
+            if item: self.output_task(item, **kwargs)
         self.log("{:10s} finish output_task={}".format(self.tag, self.out_thr))
 
-    def output_task(self, data, **kwargs):
+    def output_task(self, item, **kwargs):
         """输出任务处理"""
-        self.log("output", data)
-        return data
+        self.log("output", item)
+        return item
 
-    def consumer_tasks(self, data: List, **kwargs):
+    def consumer_tasks(self, items: List, **kwargs):
         """
         消费者数据处理函数(多个)
-        :param data: 生成者发送的数据，List,数量由wsize确定,data=[item,item,...]
+        :param items: 生成者发送的数据，List,数量由wsize确定,items=[item,item,...]
         :return: 处理结果
         """
-        result = [self.consumer_task(item, **kwargs) for item in data]
+        result = [self.consumer_task(item, **kwargs) for item in items]
         return result
 
     def consumer_task(self, item: Dict, **kwargs):
@@ -148,7 +148,7 @@ class ProducerConsumer(object):
         """
         time_utils.cpu_elapse(1.0)  # 模拟CPU计算耗时
         result = "consumer_task" + file_utils.get_time(format="s")
-        self.log(f"{self.tag:10s} {result},data={item.keys()},q={self.pro_que.qsize()},c={self.con_que.qsize()}")
+        self.log(f"{self.tag:10s} {result},item={item.keys()},q={self.pro_que.qsize()},c={self.con_que.qsize()}")
         return result
 
     def consumer(self, **kwargs):
@@ -162,18 +162,18 @@ class ProducerConsumer(object):
             try:
                 if self.state <= 0: break
                 # item = self.queue.pop() # 返回一个元素
-                data = self.pro_que.get_window(self.cfg['wsize'], step=self.cfg['step'], block=True,
+                items = self.pro_que.get_window(self.cfg['wsize'], step=self.cfg['step'], block=True,
                                                timeout=self.timeout)
-                if not data: continue
-                # print("window=", [d['count'] for d in data])
+                if not items: continue
+                # print("window=", [d['count'] for d in items])
                 cs = time.time()  # 消费者接收到数据的时间戳
-                outs = self.consumer_tasks(data)
+                outs = self.consumer_tasks(items)
                 if isinstance(outs, dict): outs = [outs]
                 for out in outs:  # 将处理后的数据发送到消费者队列缓存
                     if not self.add_item(self.con_que, out):  # 有限超时发送，队列满且系统停止时退出
                         break
                 cn = time.time()  # 消费者处理完数据的时间戳
-                count = [item['count'] for item in data]
+                count = [item['count'] for item in items]
                 for c in count:
                     if c % self.cfg['log_freq'] == 0:
                         co = [f"{co:06d}" for co in count]
