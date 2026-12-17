@@ -123,6 +123,7 @@ def extend_xyxy(xyxy: np.ndarray, scale=[1.0, 1.0], valid_range=[], fixed=False,
     """
     if len(xyxy) == 0 or len(scale) == 0: return xyxy
     if not isinstance(xyxy, np.ndarray): xyxy = np.asarray(xyxy)
+    if isinstance(scale, numbers.Number): scale = (scale, scale)
     if len(scale) == 2:
         cxcywh = xyxy.copy()
         if fixed:
@@ -159,6 +160,7 @@ def extend_xywh(xywh: np.ndarray, scale=[1.0, 1.0], valid_range=[], fixed=False,
     :param scale: [sx,sy]==>(W,H)
     :return:
     """
+    if isinstance(scale, numbers.Number): scale = (scale, scale)
     if len(xywh) == 0 or len(scale) == 0: return xywh
     if not isinstance(xywh, np.ndarray): xywh = np.asarray(xywh)
     xyxy = xywh2xyxy(xywh)
