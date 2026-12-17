@@ -13,6 +13,7 @@ import random
 import cv2
 import numbers
 import numpy as np
+from typing import List, Dict, Tuple
 
 
 def clip_xyxy(xyxy: np.ndarray, valid_range):
@@ -219,6 +220,11 @@ def shrink_polygon_pyclipper(contour, scale):
     return shrinked
 
 
+def scale_polygons(contours: List, scale):
+    outs = [scale_polygon(contour, scale) for contour in contours]
+    return outs
+
+
 def scale_polygon(contour, scale):
     """
     对多边形轮廓进行等比例缩放
@@ -226,12 +232,13 @@ def scale_polygon(contour, scale):
     :param scale: 缩放的比例，如果大于1是放大,小于1是缩小
     :return: (N,2)缩放后的多边形轮廓,以轮廓的包围盒中心为缩放中心,不受点分布密度影响
     """
-    contour = np.asarray(contour, dtype=np.float32).reshape(-1, 2)
+    contour = np.array(contour, dtype=np.float32).reshape(-1, 2)
     centers = (contour.min(axis=0) + contour.max(axis=0)) / 2.0
     return (contour - centers) * scale + centers
 
 
 extend_polygon = scale_polygon
+extend_polygons = scale_polygons
 
 
 def get_square_boxes(boxes, use_max=True, use_mean=False, baseline=-1):
