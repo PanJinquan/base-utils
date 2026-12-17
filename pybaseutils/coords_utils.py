@@ -305,12 +305,11 @@ def get_section(start, end, nums=2, scale=1.0, dtype=None):
 
 def get_boxes_iou(boxes1, boxes2, iom=False):
     """
-    计算两组边界框之间的IOU
-    参数:
-        boxes1: (N, 4) 的numpy数组, 格式为(xmin, ymin, xmax, ymax)
-        boxes2: (M, 4) 的numpy数组, 格式为(xmin, ymin, xmax, ymax)
-    返回:
-        iou_matrix: (N, M) 的numpy数组, 表示boxes1中每个box与boxes2中每个box的IOU
+    计算IOU=交集(A,B)/并集(A,B)
+    计算IOM=交集(A,B)/最小集(A,B)
+    :param boxes1: (N, 4)的numpy数组, 格式为(xmin, ymin, xmax, ymax)
+    :param boxes1: (M, 4)的numpy数组, 格式为(xmin, ymin, xmax, ymax)
+    :return (N, M)的numpy数组, iou[i,j]表示boxes1[i]与boxes2[j]的IOU/IOM
     """
     # 扩展维度以便广播计算
     if not isinstance(boxes1, np.ndarray): boxes1 = np.array(boxes1)
