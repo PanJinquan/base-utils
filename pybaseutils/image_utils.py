@@ -2608,7 +2608,7 @@ def get_polygon_iou(poly1, poly2, iom=False):
     """
     计算IOU=交集(A,B)/并集(A,B)
     计算IOM=交集(A,B)/最小集(A,B)
-    计算两个轮廓(多边形)交并比(Intersection-over-Union,IoU)
+    计算多边形集合poly1和poly2的IOU/IOM
     :param poly1: (N,2)多边形轮廓,由N个点构成的封闭多边形
     :param poly2: (N,2)多边形轮廓,由N个点构成的封闭多边形
     :param iom: 是否计算IOM,默认计算IOU
@@ -2635,7 +2635,7 @@ def get_polygon_iou(poly1, poly2, iom=False):
 
 def get_contours_iou(contour1: List, contour2: List, iom=False):
     """
-    计算多边形集合contour1和contour2两两之间的交并比(Intersection-over-Union,IoU)
+    计算多边形集合contour1和contour2的IOU/IOM
     :param contour1: 多个轮廓集合,List[(N,2),(N,2),..],每个元素为一个由N个点构成的封闭多边形
     :param contour2: 多个轮廓集合,List[(M,2),(M,2),..],每个元素为一个由M个点构成的封闭多边形
     :param iom: bool,是否计算IOM(交最小比),True计算IOM,False计算IOU,默认为False

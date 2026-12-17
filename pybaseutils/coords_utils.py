@@ -307,6 +307,7 @@ def get_boxes_iou(boxes1, boxes2, iom=False):
     """
     计算IOU=交集(A,B)/并集(A,B)
     计算IOM=交集(A,B)/最小集(A,B)
+    计算矩形框boxes1和boxes2的IOU/IOM
     :param boxes1: (N, 4)的numpy数组, 格式为(xmin, ymin, xmax, ymax)
     :param boxes1: (M, 4)的numpy数组, 格式为(xmin, ymin, xmax, ymax)
     :return (N, M)的numpy数组, iou[i,j]表示boxes1[i]与boxes2[j]的IOU/IOM
