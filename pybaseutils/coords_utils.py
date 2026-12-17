@@ -329,7 +329,7 @@ def get_boxes_iou(boxes1, boxes2, iom=False):
     area2 = (boxes2[..., 2] - boxes2[..., 0]) * (boxes2[..., 3] - boxes2[..., 1])
     # 计算IOU
     if iom:
-        iou = inter / np.minimum(area1, area2)
+        iou = inter / (np.minimum(area1, area2) + 1e-8)  # 避免除0
     else:
         iou = inter / (area1 + area2 - inter + 1e-8)  # 添加小值避免除以0
     return iou
