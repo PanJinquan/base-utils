@@ -193,20 +193,20 @@ def extend_xyxy_similar_square(xyxy, use_max=True, weight=1.0, valid_range=[]):
     return _boxes
 
 
-def shrink_polygon_pyclipper(polygon, ratio):
+def shrink_polygon_pyclipper(contour, scale):
     """
     使用Polygon库计算多边形区域的周长和面积，使用pyclipper库进行shrink
     https://blog.csdn.net/shyjhyp11/article/details/126396170
     https://www.cnblogs.com/01black-white/p/15292193.html
-    :param polygon:  (n,2)
-    :param ratio: 缩放的比例，如果大于1是放大,小于1是缩小
+    :param contour:  (n,2)
+    :param scale: 缩放的比例，如果大于1是放大,小于1是缩小
     :return: 
     """
     from shapely.geometry import Polygon
     import pyclipper
-    polygon_shape = Polygon(polygon)
-    distance = polygon_shape.area * (1 - np.power(ratio, 2)) / polygon_shape.length
-    subject = [tuple(l) for l in polygon]
+    polygon_shape = Polygon(contour)
+    distance = polygon_shape.area * (1 - np.power(scale, 2)) / polygon_shape.length
+    subject = [tuple(l) for l in contour]
     padding = pyclipper.PyclipperOffset()
     # padding.MiterLimit = 100 # 多边形的尖角是否用圆角代替
     # padding.AddPath(subject, pyclipper.JT_MITER, pyclipper.ET_CLOSEDPOLYGON)
@@ -219,7 +219,19 @@ def shrink_polygon_pyclipper(polygon, ratio):
     return shrinked
 
 
-extend_polygon = shrink_polygon_pyclipper
+def scale_polygon(contour, scale):
+    """
+    对多边形轮廓进行等比例缩放
+    :param contour: (N,2)多边形轮廓,由N个点构成的封闭多边形
+    :param scale: 缩放的比例，如果大于1是放大,小于1是缩小
+    :return: (N,2)缩放后的多边形轮廓,以轮廓的包围盒中心为缩放中心,不受点分布密度影响
+    """
+    contour = np.asarray(contour, dtype=np.float32).reshape(-1, 2)
+    centers = (contour.min(axis=0) + contour.max(axis=0)) / 2.0
+    return (contour - centers) * scale + centers
+
+
+extend_polygon = scale_polygon
 
 
 def get_square_boxes(boxes, use_max=True, use_mean=False, baseline=-1):
@@ -291,37 +303,7 @@ def get_section(start, end, nums=2, scale=1.0, dtype=None):
     return out
 
 
-def get_boxes_iom(boxes1, boxes2):
-    """
-    计算IOU=交集(A,B)/并集(A,B)
-    计算IOM=交集(A,B)/最小集(A,B)
-    参数:
-        boxes1: (N, 4) 的numpy数组, 格式为(xmin, ymin, xmax, ymax)
-        boxes2: (M, 4) 的numpy数组, 格式为(xmin, ymin, xmax, ymax)
-    返回:
-        iou_matrix: (N, M) 的numpy数组, 表示boxes1中每个box与boxes2中每个box的IOU
-    """
-    # 扩展维度以便广播计算
-    if not isinstance(boxes1, np.ndarray): boxes1 = np.array(boxes1)
-    if not isinstance(boxes2, np.ndarray): boxes2 = np.array(boxes2)
-    boxes1 = np.expand_dims(boxes1, axis=1)  # (N,1,4)
-    boxes2 = np.expand_dims(boxes2, axis=0)  # (1,M,4)
-    # 计算交集区域的坐标
-    xmin = np.maximum(boxes1[..., 0], boxes2[..., 0])
-    ymin = np.maximum(boxes1[..., 1], boxes2[..., 1])
-    xmax = np.minimum(boxes1[..., 2], boxes2[..., 2])
-    ymax = np.minimum(boxes1[..., 3], boxes2[..., 3])
-    # 计算交集区域面积
-    inter = np.maximum(xmax - xmin, 0) * np.maximum(ymax - ymin, 0)
-    # 计算每个box的面积
-    area1 = (boxes1[..., 2] - boxes1[..., 0]) * (boxes1[..., 3] - boxes1[..., 1])
-    area2 = (boxes2[..., 2] - boxes2[..., 0]) * (boxes2[..., 3] - boxes2[..., 1])
-    # 计算IOM(iou=area/min(s1, s2))
-    iom = inter / np.minimum(area1, area2)
-    return iom
-
-
-def get_boxes_iou(boxes1, boxes2):
+def get_boxes_iou(boxes1, boxes2, iom=False):
     """
     计算两组边界框之间的IOU
     参数:
@@ -346,11 +328,18 @@ def get_boxes_iou(boxes1, boxes2):
     area1 = (boxes1[..., 2] - boxes1[..., 0]) * (boxes1[..., 3] - boxes1[..., 1])
     area2 = (boxes2[..., 2] - boxes2[..., 0]) * (boxes2[..., 3] - boxes2[..., 1])
     # 计算IOU
-    iou = inter / (area1 + area2 - inter + 1e-8)  # 添加小值避免除以0
+    if iom:
+        iou = inter / np.minimum(area1, area2)
+    else:
+        iou = inter / (area1 + area2 - inter + 1e-8)  # 添加小值避免除以0
     return iou
 
 
-def get_boxes_iou_v2(boxes1, boxes2):
+def get_boxes_iom(boxes1, boxes2, iom=True):
+    return get_boxes_iou(boxes1, boxes2, iom=iom)
+
+
+def get_boxes_iou_plus(boxes1, boxes2):
     """
     :param boxes1: 预测框(n, 4)
     :param boxes2: GT框 (m, 4)
@@ -375,37 +364,7 @@ def get_boxes_iou_v2(boxes1, boxes2):
     return iou
 
 
-box_iou_v1 = get_boxes_iou
-
-
-def box_iou_v2(box1, box2):
-    """
-    https://www.jb51.net/article/178732.htm
-    :param box1:
-    :param box2:
-    :return:
-    """
-    if not isinstance(box1, np.ndarray):
-        box1 = np.array(box1)
-    if not isinstance(box2, np.ndarray):
-        box2 = np.array(box2)
-    xmin1, ymin1, xmax1, ymax1, = np.split(box1, 4, axis=-1)
-    xmin2, ymin2, xmax2, ymax2, = np.split(box2, 4, axis=-1)
-    area1 = (xmax1 - xmin1) * (ymax1 - ymin1)
-    area2 = (xmax2 - xmin2) * (ymax2 - ymin2)
-    ymin = np.maximum(ymin1, np.squeeze(ymin2, axis=-1))
-    xmin = np.maximum(xmin1, np.squeeze(xmin2, axis=-1))
-    ymax = np.minimum(ymax1, np.squeeze(ymax2, axis=-1))
-    xmax = np.minimum(xmax1, np.squeeze(xmax2, axis=-1))
-    h = np.maximum(ymax - ymin, 0)
-    w = np.maximum(xmax - xmin, 0)
-    intersect = h * w
-    union = area1 + np.squeeze(area2, axis=-1) - intersect
-    iou = intersect / union
-    return iou
-
-
-def get_box_iou(box1, box2):
+def get_box_iou(box1, box2, iom=False):
     """
     计算IOU=交集(A,B)/并集(A,B)
     计算IOM=交集(A,B)/最小集(A,B)
@@ -430,37 +389,15 @@ def get_box_iou(box1, box2):
     w = max(0, xmax - xmin)
     h = max(0, ymax - ymin)
     area = w * h  # C∩G的面积
-    iou = area / (s1 + s2 - area)
+    if iom:
+        iou = area / min(s1, s2)
+    else:
+        iou = area / (s1 + s2 - area)
     return iou
 
 
-def get_box_iom(box1, box2):
-    """
-    计算IOU=交集(A,B)/并集(A,B)
-    计算IOM=交集(A,B)/最小集(A,B)
-    :param box1: = [xmin1, ymin1, xmax1, ymax1]
-    :param box2: = [xmin2, ymin2, xmax2, ymax2]
-    :return:
-    """
-    if len(box1) == 0: return 0
-    if len(box2) == 0: return 0
-    xmin1, ymin1, xmax1, ymax1 = box1
-    xmin2, ymin2, xmax2, ymax2 = box2
-    # 计算每个矩形的面积
-    s1 = (xmax1 - xmin1) * (ymax1 - ymin1)  # C的面积
-    s2 = (xmax2 - xmin2) * (ymax2 - ymin2)  # G的面积
-
-    # 计算相交矩形
-    xmin = max(xmin1, xmin2)
-    ymin = max(ymin1, ymin2)
-    xmax = min(xmax1, xmax2)
-    ymax = min(ymax1, ymax2)
-
-    w = max(0, xmax - xmin)
-    h = max(0, ymax - ymin)
-    area = w * h  # C∩G的面积
-    iou = area / min(s1, s2)
-    return iou
+def get_box_iom(box1, box2, iom=True):
+    return get_box_iou(box1, box2, iom=iom)
 
 
 class YOLOCoords(object):

@@ -20,7 +20,7 @@ import requests
 import matplotlib
 import numbers
 import base64
-import math
+from shapely.geometry import Polygon
 import platform
 import PIL.Image as Image
 from typing import List, Dict, Tuple
@@ -1959,8 +1959,8 @@ def nms_boxes_cv2(boxes: np.ndarray, scores: np.ndarray, labels: np.ndarray, sco
     :param scores: List or np.ndarray,shape is（nums-boxes,）
     :param labels: List or np.ndarray,shape is（nums-boxes,）
     :param image_size: (width,height)
-    :param score_threshold:
-    :param nms_threshold:
+    :param score_threshold: 在进入NMS计算之前，所有scores低于此阈值的框会被直接丢弃，不参与后续抑制。
+    :param nms_threshold: 值越大，抑制越弱，输出框越多，用于判断两个框是否“重叠过多”。若两个同类框的IoU超过此阈值，低分框会被抑制。
     :return:
     """
     if use_class:
@@ -2455,15 +2455,14 @@ def draw_yaw_pitch_roll_in_left_axis(image,
     return image
 
 
-def polygons2boxes(polygons: List[np.ndarray]):
+def polygons2boxes(polys: List[np.ndarray]):
     """
     将多边形轮廓转转为矩形框
-    :param self:
-    :param polygons: [num_polygons,num_point,2]
-    :return: boxes:[num_polygons,4], box is [xmin, ymin, xmax, ymax]
+    :param polys: [N,num_point,2]
+    :return: boxes:[N,4], box is [xmin, ymin, xmax, ymax]
     """
     boxes = []
-    for pts in polygons:
+    for pts in polys:
         if not isinstance(pts, np.ndarray): pts = np.asarray(pts)
         xmin = min(pts[:, 0])
         ymin = min(pts[:, 1])
@@ -2482,16 +2481,16 @@ def boxes2polygons(boxes: np.ndarray or List[np.ndarray]):
     """
     将矩形框转为多边形轮廓
     :param self:
-    :param boxes:[num_polygons,4], box is [xmin, ymin, xmax, ymax]
-    :return: polygons: [num_polygons,num_point,2]
+    :param boxes:[N,4], box is [xmin, ymin, xmax, ymax]
+    :return: polys: [N,num_point,2]
     """
-    polygons = []
+    polys = []
     for box in boxes:
         xmin, ymin, xmax, ymax = box
         pts = [[xmin, ymin], [xmax, ymin], [xmax, ymax], [xmin, ymax]]
-        polygons.append(pts)
-    polygons = np.asarray(polygons)
-    return polygons
+        polys.append(pts)
+    polys = np.asarray(polys)
+    return polys
 
 
 def get_point_circle_contour(points, r, nums=16):
@@ -2563,24 +2562,24 @@ def get_mask_iou1(mask1, mask2, binarize=True):
     return iou
 
 
-def get_contours_iou(contour1, contour2, size: Tuple = None, iom=False):
+def get_polygon_iou_cv(poly1, poly2, size: Tuple = None, iom=False):
     """
     计算IOU=交集(A,B)/并集(A,B)
     计算IOM=交集(A,B)/最小集(A,B)
     计算两个轮廓(多边形)交并比(Intersection-over-Union,IoU)
-    :param contour1: 多边形1 (num_points,2),由num_points个点构成的封闭多边形
-    :param contour2: 多边形2 (num_points,2),由num_points个点构成的封闭多边形
+    :param poly1: 多边形1 (num_points,2),由num_points个点构成的封闭多边形
+    :param poly2: 多边形2 (num_points,2),由num_points个点构成的封闭多边形
     :param size: (W,H) image size,用于可视化,不会影响contours,iou的结果
     :param iom: 是否计算IOM,默认计算IOU
-    :return: iou: 多边形1和多边形2的交并比
+    :return: 多边形1和多边形2的IOU/IOM
     """
-    contour1 = np.asarray(contour1, dtype=np.int32)
-    contour2 = np.asarray(contour2, dtype=np.int32)
+    poly1 = np.asarray(poly1, dtype=np.int32)
+    poly2 = np.asarray(poly2, dtype=np.int32)
     # 自动确定图像尺寸
     if size is None:
         # 获取两个轮廓的边界矩形来确定最小需要的图像尺寸
-        x1, y1, w1, h1 = cv2.boundingRect(contour1)
-        x2, y2, w2, h2 = cv2.boundingRect(contour2)
+        x1, y1, w1, h1 = cv2.boundingRect(poly1)
+        x2, y2, w2, h2 = cv2.boundingRect(poly2)
         w = max(x1 + w1, x2 + w2) + 1
         h = max(y1 + h1, y2 + h2) + 1
     else:
@@ -2589,20 +2588,79 @@ def get_contours_iou(contour1, contour2, size: Tuple = None, iom=False):
     mask1 = np.zeros((h, w), dtype=np.uint8)
     mask2 = np.zeros((h, w), dtype=np.uint8)
     # 在mask上填充轮廓区域
-    cv2.fillPoly(mask1, [contour1], 1)
-    cv2.fillPoly(mask2, [contour2], 1)
+    cv2.fillPoly(mask1, [poly1], 1)
+    cv2.fillPoly(mask2, [poly2], 1)
     # 计算交集和并集
     inter = np.logical_and(mask1, mask2)
     union = np.logical_or(mask1, mask2)
     # 计算IOU
     inter_area = np.sum(inter)
     union_area = np.sum(union)
-    if union_area == 0:   return 0.0
+    if union_area == 0: return 0.0
     if iom:
         iou = inter_area / min(np.sum(mask1), np.sum(mask2))
     else:
         iou = inter_area / union_area
     return iou
+
+
+def get_polygon_iou(poly1, poly2, iom=False):
+    """
+    计算IOU=交集(A,B)/并集(A,B)
+    计算IOM=交集(A,B)/最小集(A,B)
+    计算两个轮廓(多边形)交并比(Intersection-over-Union,IoU)
+    :param poly1: (N,2)多边形轮廓,由N个点构成的封闭多边形
+    :param poly2: (N,2)多边形轮廓,由N个点构成的封闭多边形
+    :param iom: 是否计算IOM,默认计算IOU
+    :return: 多边形1和多边形2的IOU/IOM
+    """
+    poly1 = Polygon(np.asarray(poly1, np.float32).reshape(-1, 2))
+    poly2 = Polygon(np.asarray(poly2, np.float32).reshape(-1, 2))
+    if not poly1.is_valid:
+        poly1 = poly1.buffer(0)
+    if not poly2.is_valid:
+        poly2 = poly2.buffer(0)
+    area1 = poly1.area
+    area2 = poly2.area
+    inter_area = poly1.intersection(poly2).area
+    union_area = area1 + area2 - inter_area
+    if union_area <= 0: return 0.0
+    if iom:
+        min_area = min(area1, area2)
+        iou = inter_area / min_area if min_area > 0 else 0.0
+    else:
+        iou = inter_area / union_area
+    return iou
+
+
+def get_contours_iou(contour1: List, contour2: List, iom=False):
+    """
+    计算多边形集合contour1和contour2两两之间的交并比(Intersection-over-Union,IoU)
+    :param contour1: 多个轮廓集合,List[(N,2),(N,2),..],每个元素为一个由N个点构成的封闭多边形
+    :param contour2: 多个轮廓集合,List[(M,2),(M,2),..],每个元素为一个由M个点构成的封闭多边形
+    :param iom: bool,是否计算IOM(交最小比),True计算IOM,False计算IOU,默认为False
+    :return: np.ndarray,形状为(len(contour1), len(contour2))的二维数组,
+                        iou[i, j]表示contour1[i]与contour2[j]的IOU/IOM
+    """
+    outs = np.zeros((len(contour1), len(contour2)), dtype=np.float64)
+    for i in range(len(contour1)):
+        for j in range(len(contour2)):
+            outs[i, j] = get_polygon_iou(contour1[i], contour2[j], iom=iom)
+    return outs
+
+
+def get_boxes_area(boxes):
+    """
+    计算矩形框的面积
+    :param boxes: [[x1, y1, x2, y2], ...] 或 np.ndarray(N, 4)
+    :return: np.ndarray, shape (N,)
+    """
+    if boxes is None or len(boxes) == 0:
+        return np.zeros((0,), dtype=np.float32)
+    boxes = np.asarray(boxes, dtype=np.float32).reshape(-1, 4)
+    w = np.clip(boxes[:, 2] - boxes[:, 0], a_min=0, a_max=None)
+    h = np.clip(boxes[:, 3] - boxes[:, 1], a_min=0, a_max=None)
+    return w * h
 
 
 def get_image_mask(image: np.ndarray, inv=False):
