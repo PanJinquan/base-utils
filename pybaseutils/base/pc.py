@@ -122,7 +122,7 @@ class ProducerConsumer(object):
             if self.state <= 0: break
             item = self.con_que.pop(block=True, timeout=self.timeout)  # 获得消费者返回的数据
             if item: self.output_task(item, **kwargs)
-        self.log("{:10s} finish output_task={}".format(self.tag, self.out_thr))
+        self.log("{:10s} finish outputer={}".format(self.tag, self.out_thr))
 
     def output_task(self, item, **kwargs):
         """输出任务处理"""

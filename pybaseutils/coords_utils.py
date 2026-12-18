@@ -261,6 +261,7 @@ def scale_polygon(contour, scale=(), dists=0):
 
 extend_polygon = scale_polygon
 extend_polygons = scale_polygons
+extend_poly = scale_polygons
 
 
 def get_square_boxes(boxes, use_max=True, use_mean=False, baseline=-1):
