@@ -14,6 +14,7 @@ import cv2
 import numbers
 import numpy as np
 from typing import List, Dict, Tuple
+from shapely.geometry import Polygon
 
 
 def clip_xyxy(xyxy: np.ndarray, valid_range):
@@ -121,9 +122,9 @@ def extend_xyxy(xyxy: np.ndarray, scale=[1.0, 1.0], valid_range=[], fixed=False,
                  使用fixed的长宽会按照相同大小扩展
     :return:
     """
+    if isinstance(scale, numbers.Number): scale = (scale, scale)
     if len(xyxy) == 0 or len(scale) == 0: return xyxy
     if not isinstance(xyxy, np.ndarray): xyxy = np.asarray(xyxy)
-    if isinstance(scale, numbers.Number): scale = (scale, scale)
     if len(scale) == 2:
         cxcywh = xyxy.copy()
         if fixed:
@@ -227,16 +228,35 @@ def scale_polygons(contours: List, scale):
     return outs
 
 
-def scale_polygon(contour, scale):
+def scale_polygon(contour, scale=(), dists=0):
     """
-    对多边形轮廓进行等比例缩放
+    对多边形轮廓进行等比例缩放/等距离偏移
     :param contour: (N,2)多边形轮廓,由N个点构成的封闭多边形
-    :param scale: 缩放的比例，如果大于1是放大,小于1是缩小
+    :param scale: 缩放的比例，scale<1时,轮廓向内缩放, scale>1时,轮廓向外缩放,
+    :param dists: 缩放后的轮廓距离缩放前轮廓的距离(像素), dists<0时,轮廓向内缩放, dists>0时,轮廓向外缩放;
+                  支持(x,y)分别指定x/y方向的偏移距离,如dists=(10,20)
     :return: (N,2)缩放后的多边形轮廓,以轮廓的包围盒中心为缩放中心,不受点分布密度影响
     """
+    if isinstance(scale, numbers.Number): scale = (scale, scale)
+    if isinstance(dists, numbers.Number): dists = (dists, dists)
     contour = np.array(contour, dtype=np.float32).reshape(-1, 2)
-    centers = (contour.min(axis=0) + contour.max(axis=0)) / 2.0
-    return (contour - centers) * scale + centers
+    if scale:
+        centers = (contour.min(axis=0) + contour.max(axis=0)) / 2.0
+        contour = (contour - centers) * scale + centers
+    dx, dy = dists
+    if dx != 0 and dy != 0:
+        if dx == dy:
+            polygon = Polygon(contour.tolist()).buffer(dx)
+        else:
+            # 各向异性偏移: 在归一化坐标系中做等距buffer再还原,使x/y方向分别偏移dx/dy
+            ax = abs(dx) if dx != 0 else 1e-3
+            ay = abs(dy) if dy != 0 else 1e-3
+            sign = 1 if dx > 0 or (dx == 0 and dy > 0) else -1
+            polygon = Polygon(contour.tolist())
+            polygon = Polygon(np.asarray(polygon.exterior.coords) / [ax, ay]).buffer(sign, join_style=2)
+            polygon = Polygon(np.asarray(polygon.exterior.coords) * [ax, ay])
+        contour = np.asarray(polygon.exterior.coords[:-1], dtype=np.float32)
+    return contour
 
 
 extend_polygon = scale_polygon

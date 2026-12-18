@@ -8,68 +8,9 @@
 
 import cv2
 import numpy as np
+import numbers
 from pybaseutils import image_utils, file_utils, coords_utils
 from pybaseutils.cvutils import corner_utils
-
-
-# 多边形周长
-# shape of polygon: [N, 2]
-def Perimeter(polygon: np.array):
-    N, d = polygon.shape
-    if N < 3 or d != 2:
-        raise ValueError
-
-    permeter = 0.
-    for i in range(N):
-        permeter += np.linalg.norm(polygon[i - 1] - polygon[i])
-    return permeter
-
-
-# 面积
-def Area(polygon: np.array):
-    N, d = polygon.shape
-    if N < 3 or d != 2:
-        raise ValueError
-
-    area = 0.
-    vector_1 = polygon[1] - polygon[0]
-    for i in range(2, N):
-        vector_2 = polygon[i] - polygon[0]
-        area += np.abs(np.cross(vector_1, vector_2))
-        vector_1 = vector_2
-    return area / 2
-
-
-# |r| < 1
-# r > 0, 内缩
-# r < 0, 外扩
-def calc_shrink_width(polygon: np.array, r):
-    area = Area(polygon)
-    perimeter = Perimeter(polygon)
-    L = area * (1 - r ** 2) / perimeter
-    return L if r > 0 else -L
-
-
-def shrink_polygon(polygon: np.array, r):
-    N, d = polygon.shape
-    if N < 3 or d != 2:
-        raise ValueError
-
-    shrinked_polygon = []
-    L = calc_shrink_width(polygon, r)
-    for i in range(N):
-        Pi = polygon[i]
-        v1 = polygon[i - 1] - Pi
-        v2 = polygon[(i + 1) % N] - Pi
-
-        normalize_v1 = v1 / np.linalg.norm(v1)
-        normalize_v2 = v2 / np.linalg.norm(v2)
-
-        sin_theta = np.abs(np.cross(normalize_v1, normalize_v2))
-
-        Qi = Pi + L / sin_theta * (normalize_v1 + normalize_v2)
-        shrinked_polygon.append(Qi)
-    return np.asarray(shrinked_polygon)
 
 
 def get_minboundquad(mask, n_corners=4, max_iter=10, vis=False):
@@ -96,15 +37,36 @@ def get_minboundquad(mask, n_corners=4, max_iter=10, vis=False):
     return contour
 
 
+def scale_polygon(contour, scale=()):
+    """
+    对多边形轮廓进行等比例膨胀/收缩
+    :param contour: (N,2)多边形轮廓,由N个点构成的封闭多边形
+    :param scale: (x,y) x/y方向膨胀/收缩比例，scale<1时,轮廓向内收缩, scale>1时,轮廓向外膨胀,
+    :return: (N,2)膨胀/收缩后的多边形轮廓
+    """
+    if isinstance(scale, numbers.Number):
+        scale = (scale, scale)
+    contour = np.asarray(contour)
+    x, y, w, h = cv2.boundingRect(contour)
+    contour = contour - (x, y)
+    mask = image_utils.draw_mask_contours([contour], size=(w, h), value=255)
+    contour = image_utils.find_mask_contours(mask, max_nums=1)[0]
+    contour = contour + (x, y)
+    return contour
+
+
 if __name__ == '__main__':
     image_dir = "../data/mask"
     files = file_utils.get_files_lists(image_dir)
     for file in files:
+        print(file)
         image = image_utils.read_image(file, size=(500, 500))
         mask = image_utils.get_image_mask(image, inv=False)
         corners = get_minboundquad(mask, vis=True)
         # corners = shrink_polygon(corners, -0.5)
-        # corners = coords_utils.shrink_polygon_pyclipper(corners, 1.5)
-        corners = coords_utils.scale_polygon(corners, 0.5)
+        # corners = coords_utils.shrink_polygon_pyclipper(corners, 0.5)
+        # corners = coords_utils.scale_polygon(corners, scale=(1.5, 1.0))
+        # corners = coords_utils.scale_polygon(corners, scale=(1.5, 1.2))
+        corners = coords_utils.scale_polygon(corners, dists=(10, 10))
         image = image_utils.draw_image_contours(image, [corners], thickness=2)
         image_utils.cv_show_image("winname", image, use_rgb=False)
