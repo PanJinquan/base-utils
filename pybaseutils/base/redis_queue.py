@@ -20,3 +20,16 @@ from redis import StrictRedis
 url = "redis://@10.11.18.202:6379"
 pool = redis.ConnectionPool().from_url(url=url)
 client = StrictRedis(connection_pool=pool)
+
+class Queue():
+    """Redis队列"""
+
+    def __init__(self, name="defaultlist", maxsize=10, **kwargs):
+        """
+        queue是一个列表队列，队列大小由maxsize指定
+        :param name: 队列名称
+        :param maxsize:
+        """
+        self.name = name
+        self.maxsize = maxsize
+        self.queue = queue.Queue(maxsize=maxsize)
