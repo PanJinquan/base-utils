@@ -133,6 +133,7 @@ class ProducerConsumer(object):
         """
         消费者数据处理函数(多个)
         :param items: 生成者发送的数据，List,数量由wsize确定,items=[item,item,...]
+        :param kwargs:
         :return: 处理结果
         """
         result = [self.consumer_task(item, **kwargs) for item in items]
@@ -163,11 +164,11 @@ class ProducerConsumer(object):
                 if self.state <= 0: break
                 # item = self.queue.pop() # 返回一个元素
                 items = self.pro_que.get_window(self.cfg['wsize'], step=self.cfg['step'], block=True,
-                                               timeout=self.timeout)
+                                                timeout=self.timeout)
                 if not items: continue
                 # print("window=", [d['count'] for d in items])
                 cs = time.time()  # 消费者接收到数据的时间戳
-                outs = self.consumer_tasks(items)
+                outs = self.consumer_tasks(items, **self.cfg)
                 if isinstance(outs, dict): outs = [outs]
                 for out in outs:  # 将处理后的数据发送到消费者队列缓存
                     if not self.add_item(self.con_que, out):  # 有限超时发送，队列满且系统停止时退出
@@ -253,7 +254,7 @@ class ProducerConsumer(object):
 
     def print(self, name, count, elapse):
         self.log(f'{self.tag:10s} {name} id={count} '
-                 f'q={self.pro_que.qsize()} c={self.con_que.qsize()} '
+                 f'p={self.pro_que.qsize()} c={self.con_que.qsize()} '
                  f'{elapse}')
 
 
