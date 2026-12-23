@@ -22,7 +22,7 @@ pool = redis.ConnectionPool().from_url(url=url)
 client = StrictRedis(connection_pool=pool)
 
 class Queue():
-    """Redis队列"""
+    """Redis队列,多个POD请求时，通过Redis实现同步数据"""
 
     def __init__(self, name="defaultlist", maxsize=10, **kwargs):
         """
