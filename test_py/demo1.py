@@ -1,7 +1,8 @@
-from pybaseutils import file_utils,base64_utils,image_utils
-
-
+import uuid
 if __name__ == "__main__":
-    pass
+    print(str(uuid.uuid1()).split("-")[0])
+    print(str(uuid.uuid1()).split("-")[0])
+    print(str(uuid.uuid1()).split("-")[0])
+    print(str(uuid.uuid1()).split("-")[0])
 
 
