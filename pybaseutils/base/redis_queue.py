@@ -21,7 +21,7 @@ url = "redis://@10.11.18.202:6379"
 pool = redis.ConnectionPool().from_url(url=url)
 client = StrictRedis(connection_pool=pool)
 
-class Queue():
+class RedisQueue():
     """Redis队列,多个POD请求时，通过Redis实现同步数据"""
 
     def __init__(self, name="defaultlist", maxsize=10, **kwargs):
