@@ -178,18 +178,18 @@ if __name__ == '__main__':
     import cv2
     from pybaseutils import base64_utils
 
-    que = RedisQueue(maxsize=12)
+    q = RedisQueue(maxsize=12)
     for i in range(20):
         img = cv2.imread('/home/PKing/Pictures/test.jpg')
         img = base64_utils.serialization(img)
-        que.put({"file": f"{i:04d}.jpg", 'img': img})
-    data = que.get_queue()
+        item = {"file": f"{i:04d}.jpg", 'img': img}
+        print(f"q={q.qsize()}")
+        q.put(item, block=True)
+    data = q.get_queue()
     # print(data)
     for i in range(3):
-        data = que.get_window(wsize=6, step=1)
+        data = q.get_window(wsize=6, step=1)
         data = base64_utils.deserialization(data)
-        # print(data)
-    data = que.get_queue()
+    data = q.get_queue()
     # print(que.get_queue())
-    # 关闭Redis
-    que.close()
+    q.close()
