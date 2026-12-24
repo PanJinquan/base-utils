@@ -1,12 +1,12 @@
-# -*-coding: utf-8 -*-
+# -*- coding: utf-8 -*-
 """
-    @Author : PKing
-    @E-mail :
-    @Date   : 2023-09-12 15:52:11
-    @Brief  : https://blog.csdn.net/qq233325332/article/details/131326274
-              https://blog.csdn.net/weixin_40582034/article/details/129158645
+# --------------------------------------------------------
+# @Author : Pan
+# @E-mail :
+# @Date   : 2025-07-15 10:56:37
+# @Brief  : 列表队列
+# --------------------------------------------------------
 """
-
 import json
 import queue
 import time
