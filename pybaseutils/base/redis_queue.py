@@ -22,8 +22,8 @@ class RedisQueue():
 
     def __init__(self, name="defaultlist", maxsize=10, url=url, **kwargs):
         """
-        queue是一个列表队列，队列大小由maxsize指定
-        :param name: 队列名称
+        多个POD只要使用相同的name，就操作的是同一个Redis LIST，从而实现跨进程/跨节点的数据同步
+        :param name: 队列名称，作为Redis中LIST类型的key名称，也是唯一标识。
         :param maxsize: 队列大小
         :param url: Redis连接地址
         :param kwargs: 其他Redis连接参数
