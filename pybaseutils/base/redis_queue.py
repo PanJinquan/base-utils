@@ -200,7 +200,7 @@ if __name__ == '__main__':
     data = q.get_queue()
     # print(data)
     for i in range(3):
-        data = q.get_window(wsize=20, step=1,block=False)
+        data = q.get_window(wsize=6, step=1, block=False)
         data = base64_utils.deserialization(data)
     data = q.get_queue()
     # print(que.get_queue())
