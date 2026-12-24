@@ -24,6 +24,7 @@ class Queue():
         """
         self.name = name
         self.maxsize = maxsize
+        assert self.maxsize > 0, "maxsize must be greater than 0"
         self.queue = queue.Queue(maxsize=maxsize)
 
     def empty(self, ):

@@ -30,6 +30,7 @@ class RedisQueue():
         """
         self.name = name
         self.maxsize = maxsize
+        assert self.maxsize > 0, "maxsize must be greater than 0"
         self.client = StrictRedis.from_url(url=url, decode_responses=True, **kwargs)
 
     def _encode(self, item):
