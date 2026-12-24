@@ -121,7 +121,9 @@ class RedisQueue():
 
     def get(self, index=0):
         """get an item from the queue,index=0"""
-        return self._decode(self.client.lindex(self.name, index))
+        item = self._decode(self.client.lindex(self.name, index))
+        if item is None: raise IndexError("deque index out of range")
+        return item
 
     def get_items(self, nums=1, index=None):
         """
