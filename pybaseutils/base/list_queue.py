@@ -123,22 +123,33 @@ class Queue():
             self.queue.get_nowait()
 
 
-if __name__ == '__main__':
+def producer_demo(block=True):
+    import PIL.Image as Image
+    from pybaseutils import base64_utils
+    # q.clear()
+    for i in range(100):
+        data = Image.open('/home/PKing/Pictures/test.jpg')
+        item = {"file": f"{i:02d}.jpg", 'data': data}
+        print(f"producer{i:02d} | q={q.qsize():2d} | item={item}")
+        item = base64_utils.serialization(item)
+        q.put(item, block=block)
+    info = q.get_queue()
+    item = base64_utils.deserialization(item, img_type="pil")
+    print(item)
+
+
+def consumer_demo(block=True):
     import cv2
     from pybaseutils import base64_utils
+    for i in range(10000):
+        time.sleep(0.5)
+        item = q.get_window(wsize=5, step=1, block=block)
+        item = base64_utils.deserialization(item, img_type="pil")
+        print(f"consumer{i:02d} | q={q.qsize():2d} | item={item}")
+    # q.close()
 
-    q = Queue(maxsize=12)
-    for i in range(20):
-        img = cv2.imread('/home/PKing/Pictures/test.jpg')
-        img = base64_utils.serialization(img)
-        item = {"file": f"{i:04d}.jpg", 'img': img}
-        print(f"q={q.qsize()}")
-        q.put(item, block=False)
-    data = q.get_queue()
-    # print(data)
-    for i in range(3):
-        # data = q.get_window(wsize=20, step=1, block=False)
-        data = q.pop_items(nums=20,  block=False)
-        data = base64_utils.deserialization(data)
-    data = q.get_queue()
-    # print(que.get_queue())
+
+if __name__ == '__main__':
+    q = Queue(maxsize=10)
+    producer_demo()
+    # consumer_demo()
