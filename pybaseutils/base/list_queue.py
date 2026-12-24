@@ -11,6 +11,7 @@ import math
 import queue
 import time
 import numbers
+from pybaseutils import time_utils
 
 
 class Queue():
@@ -84,7 +85,8 @@ class Queue():
         else:
             items = [self.queue.queue[i] for i in range(nums)]
         return items
-
+    
+    @time_utils.performance()
     def put(self, item, block=False, timeout=None):
         """
         Put an item into the queue,index=n
@@ -96,6 +98,7 @@ class Queue():
         while self.qsize() >= self.maxsize and not block: self.pop()
         return self.queue.put(item, block=block, timeout=timeout)
 
+    @time_utils.performance()
     def get_window(self, wsize=1, step=1, block=True, timeout=None):
         """
         获取队列的窗口数据
@@ -124,10 +127,19 @@ class Queue():
 
 
 if __name__ == '__main__':
-    q = Queue(maxsize=5)
-    for i in range(10):
-        q.put({"file": f"{i:04d}.jpg"})
-    print(q.get_queue())
+    import cv2
+    from pybaseutils import base64_utils
+
+    que = Queue(maxsize=12)
+    for i in range(20):
+        img = cv2.imread('/home/PKing/Pictures/test.jpg')
+        img = base64_utils.serialization(img)
+        que.put({"file": f"{i:04d}.jpg", 'img': img})
+    data = que.get_queue()
+    # print(data)
     for i in range(3):
-        print(q.get_window(wsize=2, step=1))
-    print(q.get_queue())
+        data = que.get_window(wsize=6, step=1)
+        data = base64_utils.deserialization(data)
+        # print(data)
+    data = que.get_queue()
+    # print(que.get_queue())
