@@ -89,8 +89,8 @@ class Queue():
         """
         Put an item into the queue,index=n
         :param item: 要放入队列的项
-        :param block: 当队列满时，是否阻塞等待,True：阻塞等待追加数据; False：不等待,直接弹出队头数据再追加数据
-        :param timeout: 超时时间
+        :param block: True当队列满了,阻塞等待插入数据; False,不等待,直接弹出队头数据再插入数据
+        :param timeout: 超时时间,block=True且超过timeout仍无空间时抛出queue.Full
         :return:
         """
         while self.qsize() >= self.maxsize and not block: self.pop()

@@ -90,7 +90,7 @@ class RedisQueue():
     def pop(self, block=True, timeout=None):
         """
         Remove and return an item from the queue,index=0
-        :param block: 是否阻塞等待
+        :param block: 队列数据不足时，是否阻塞等待,True：阻塞等待队头数据; False：不等待,直接返回None
         :param timeout: 超时时间
         :return: 弹出的队列数据
         """
@@ -109,7 +109,7 @@ class RedisQueue():
         """
         弹出队列的多个项
         :param nums: 弹出队列的数量
-        :param block: 是否阻塞等待
+        :param block: 队列数据不足时，是否阻塞等待,True：阻塞等待nums个数据; False：不等待,直接弹出队头数据，可能弹出不足nums个数据
         :param timeout: 超时时间
         :return: 弹出的队列数据
         """
@@ -163,7 +163,7 @@ class RedisQueue():
         获取队列的窗口数据
         :param wsize: 窗口大小
         :param step 窗口滑动步长
-        :param block: True当队列不足wsize时,阻塞等待获得数据; False,不等待,直接弹出队头数据再插入数据
+        :param block: 当队列数据不足时，是否阻塞等待,True：阻塞等待窗口数据; False：不等待,直接返回空列表
         :param timeout: 超时时间
         :return: 队列窗口数据
         """
