@@ -163,7 +163,7 @@ class RedisQueue():
         获取队列的窗口数据
         :param wsize: 窗口大小
         :param step 窗口滑动步长
-        :param block: 是否阻塞等待
+        :param block: True当队列不足wsize时,阻塞等待获得数据; False,不等待,直接弹出队头数据再插入数据
         :param timeout: 超时时间
         :return: 队列窗口数据
         """
@@ -200,7 +200,7 @@ if __name__ == '__main__':
     data = q.get_queue()
     # print(data)
     for i in range(3):
-        data = q.get_window(wsize=6, step=1)
+        data = q.get_window(wsize=20, step=1,block=False)
         data = base64_utils.deserialization(data)
     data = q.get_queue()
     # print(que.get_queue())

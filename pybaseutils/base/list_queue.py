@@ -44,7 +44,7 @@ class Queue():
     def pop(self, block=True, timeout=None):
         """
         Remove and return an item from the queue,index=0
-        :param block: 是否阻塞等待
+        :param block: 队列数据不足时，是否阻塞等待,True：阻塞等待队头数据; False：不等待,直接返回None
         :param timeout: 超时时间
         :return: 弹出的队列数据
         """
@@ -58,7 +58,7 @@ class Queue():
         """
         弹出队列的多个项
         :param nums: 弹出队列的数量
-        :param block: 是否阻塞等待
+        :param block: 队列数据不足时，是否阻塞等待,True：阻塞等待nums个数据; False：不等待,直接弹出队头数据，可能弹出不足nums个数据
         :param timeout: 超时时间
         :return: 弹出的队列数据
         """
@@ -89,7 +89,7 @@ class Queue():
         """
         Put an item into the queue,index=n
         :param item: 要放入队列的项
-        :param block: True当队列满了,阻塞等待插入数据; False,不等待,直接弹出队头数据再插入数据
+        :param block: 当队列满时，是否阻塞等待,True：阻塞等待追加数据; False：不等待,直接弹出队头数据再追加数据
         :param timeout: 超时时间
         :return:
         """
@@ -100,8 +100,8 @@ class Queue():
         """
         获取队列的窗口数据
         :param wsize: 窗口大小
-        :param step 窗口滑动步长
-        :param block: 是否阻塞等待
+        :param step: 窗口滑动步长
+        :param block: 当队列数据不足时，是否阻塞等待,True：阻塞等待窗口数据; False：不等待,直接返回空列表
         :param timeout: 超时时间
         :return: 队列窗口数据
         """
@@ -133,11 +133,12 @@ if __name__ == '__main__':
         img = base64_utils.serialization(img)
         item = {"file": f"{i:04d}.jpg", 'img': img}
         print(f"q={q.qsize()}")
-        q.put(item, block=True)
+        q.put(item, block=False)
     data = q.get_queue()
     # print(data)
     for i in range(3):
-        data = q.get_window(wsize=6, step=1)
+        # data = q.get_window(wsize=20, step=1, block=False)
+        data = q.pop_items(nums=20,  block=False)
         data = base64_utils.deserialization(data)
     data = q.get_queue()
     # print(que.get_queue())
