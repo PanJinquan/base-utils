@@ -8,6 +8,7 @@
 """
 
 import json
+import queue
 import time
 import numbers
 from redis import StrictRedis
@@ -141,10 +142,17 @@ class RedisQueue():
         Put an item into the queue,index=n
         :param item: 要放入队列的项
         :param block: True当队列满了,阻塞等待插入数据; False,不等待,直接弹出队头数据再插入数据
-        :param timeout: 超时时间
+        :param timeout: 超时时间,block=True且超过timeout仍无空间时抛出queue.Full
         :return:
         """
-        while self.qsize() >= self.maxsize and not block: self.pop()
+        t1 = time.time()
+        while self.qsize() >= self.maxsize:
+            if not block:
+                self.pop()
+            else:
+                time.sleep(0.05)
+                if isinstance(timeout, numbers.Number) and (time.time() - t1) > timeout:
+                    raise queue.Full
         return self.client.rpush(self.name, self._encode(item))
 
     @time_utils.performance()
@@ -179,6 +187,7 @@ if __name__ == '__main__':
     from pybaseutils import base64_utils
 
     q = RedisQueue(maxsize=12)
+    q.clear()
     for i in range(20):
         img = cv2.imread('/home/PKing/Pictures/test.jpg')
         img = base64_utils.serialization(img)
