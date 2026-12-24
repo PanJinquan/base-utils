@@ -194,8 +194,9 @@ if __name__ == '__main__':
         img = cv2.imread('/home/PKing/Pictures/test.jpg')
         img = base64_utils.serialization(img)
         item = {"file": f"{i:04d}.jpg", 'img': img}
+        # item = {"file": f"{i:04d}.jpg"}
         print(f"q={q.qsize()}")
-        q.put(item, block=True)
+        q.put(item, block=False)
     data = q.get_queue()
     # print(data)
     for i in range(3):
