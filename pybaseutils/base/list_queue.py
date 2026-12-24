@@ -124,11 +124,10 @@ class Queue():
 
 
 if __name__ == '__main__':
-    q = Queue(maxsize=3)
+    q = Queue(maxsize=5)
     for i in range(10):
         q.put({"file": f"{i:04d}.jpg"})
     print(q.get_queue())
-    print(q.get(0))
-    print(q.get_queue())
-    print(q.pop(3))
+    for i in range(3):
+        print(q.get_window(wsize=2, step=1))
     print(q.get_queue())

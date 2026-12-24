@@ -18,8 +18,7 @@ import redis
 from redis import StrictRedis
 
 url = "redis://@10.11.18.202:6379"
-pool = redis.ConnectionPool().from_url(url=url)
-client = StrictRedis(connection_pool=pool)
+
 
 class RedisQueue():
     """Redis队列,多个POD请求时，通过Redis实现同步数据"""
@@ -32,4 +31,15 @@ class RedisQueue():
         """
         self.name = name
         self.maxsize = maxsize
-        self.queue = queue.Queue(maxsize=maxsize)
+        self.pool = redis.ConnectionPool().from_url(url=url)
+        self.client = StrictRedis(connection_pool=self.pool)
+
+
+if __name__ == '__main__':
+    q = RedisQueue(maxsize=5)
+    for i in range(10):
+        q.put({"file": f"{i:04d}.jpg"})
+    print(q.get_queue())
+    for i in range(3):
+        print(q.get_window(wsize=2, step=1))
+    print(q.get_queue())
