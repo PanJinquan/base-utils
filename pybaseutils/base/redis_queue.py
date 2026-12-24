@@ -113,10 +113,16 @@ class RedisQueue():
         :param timeout: 超时时间
         :return: 弹出的队列数据
         """
+        if nums <= 0: return []
         items = []
-        for i in range(nums):
-            item = self.pop(block=block, timeout=timeout)
+        raw = self.client.lpop(self.name, nums) or []
+        for item in raw:
+            item = self._decode(item)
             if item: items.append(item)
+        if block:
+            for i in range(nums - len(raw)):
+                item = self.pop(block=block, timeout=timeout)
+                if item: items.append(item)
         return items
 
     def get(self, index=0):
@@ -134,11 +140,14 @@ class RedisQueue():
         """
         if index:
             items = [self.get(i) for i in index]
+        elif nums <= 0:
+            items = []
         else:
-            items = [self.get(i) for i in range(nums)]
+            items = self.client.lrange(self.name, 0, nums - 1)
+            if len(items) < nums: raise IndexError("deque index out of range")
+            items = [self._decode(item) for item in items]
         return items
 
-    @time_utils.performance()
     def put(self, item, block=False, timeout=None):
         """
         Put an item into the queue,index=n
@@ -157,7 +166,6 @@ class RedisQueue():
                     raise queue.Full
         return self.client.rpush(self.name, self._encode(item))
 
-    @time_utils.performance()
     def get_window(self, wsize=1, step=1, block=True, timeout=None):
         """
         获取队列的窗口数据
@@ -172,8 +180,9 @@ class RedisQueue():
             time.sleep(0.05)
             if isinstance(timeout, numbers.Number) and (time.time() - t1) > timeout: break
         if self.qsize() >= wsize:
-            data1 = self.pop_items(nums=step, block=block, timeout=timeout)
-            data2 = self.get_items(nums=wsize - step)
+            with time_utils.Performance("get_window") as p:
+                data1 = self.pop_items(nums=step, block=block, timeout=timeout)
+                data2 = self.get_items(nums=wsize - step)
             datas = data1 + data2
             if len(datas) > wsize: datas = datas[:wsize]
             return datas
@@ -184,24 +193,34 @@ class RedisQueue():
         self.client.delete(self.name)
 
 
-if __name__ == '__main__':
+def producer_demo(block=True):
+    import PIL.Image as Image
+    from pybaseutils import base64_utils
+    q = RedisQueue(maxsize=10)
+    # q.clear()
+    for i in range(100):
+        data = Image.open('/home/PKing/Pictures/test.jpg')
+        item = {"file": f"{i:02d}.jpg", 'data': data}
+        print(f"producer{i:02d} | q={q.qsize():2d} | item={item}")
+        item = base64_utils.serialization(item)
+        q.put(item, block=block)
+    info = q.get_queue()
+    item = base64_utils.deserialization(item, img_type="pil")
+    print(item)
+
+
+def consumer_demo(block=True):
     import cv2
     from pybaseutils import base64_utils
-
-    q = RedisQueue(maxsize=12)
-    q.clear()
-    for i in range(20):
-        img = cv2.imread('/home/PKing/Pictures/test.jpg')
-        img = base64_utils.serialization(img)
-        item = {"file": f"{i:04d}.jpg", 'img': img}
-        # item = {"file": f"{i:04d}.jpg"}
-        print(f"q={q.qsize()}")
-        q.put(item, block=False)
-    data = q.get_queue()
-    # print(data)
-    for i in range(3):
-        data = q.get_window(wsize=6, step=1, block=False)
-        data = base64_utils.deserialization(data)
-    data = q.get_queue()
-    # print(que.get_queue())
+    q = RedisQueue(maxsize=10)
+    for i in range(10000):
+        time.sleep(0.5)
+        item = q.get_window(wsize=5, step=1, block=block)
+        item = base64_utils.deserialization(item, img_type="pil")
+        print(f"consumer{i:02d} | q={q.qsize():2d} | item={item}")
     q.close()
+
+
+if __name__ == '__main__':
+    producer_demo()
+    # consumer_demo()
