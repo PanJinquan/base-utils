@@ -21,6 +21,8 @@ from io import BytesIO
 IMG_PREFIX = "image/jpg"  # 图片base64字符串前缀
 precision = 6  # 小数点精度
 ImageFile.LOAD_TRUNCATED_IMAGES = True  # 允许加载截断的图像
+
+
 # TODO 推进使用mimetypes获得扩展名的MIME类型，如image/jpeg image/png text/html
 # mime, _ = mimetypes.guess_type(image_file)
 # mime = mime or "image/jpeg"
@@ -49,7 +51,7 @@ def base642image(bs64, prefix=IMG_PREFIX, use_rgb=False) -> np.ndarray:
     # image = cv2.imdecode(image, flags=cv2.IMREAD_UNCHANGED)
     # image = cv2.imdecode(image, cv2.IMREAD_COLOR)
     # if image is None:
-    image = Image.open(BytesIO(imgbf)) # 修复截断的图像
+    image = Image.open(BytesIO(imgbf))  # 修复截断的图像
     image = np.array(image)
     image = cv2.cvtColor(image, cv2.COLOR_RGB2BGR)
     if use_rgb:
@@ -112,7 +114,7 @@ def base642file(file, bs64, prefix=IMG_PREFIX) -> str:
     return file
 
 
-def array2base64(data: Any, prefix=IMG_PREFIX, use_rgb=False) -> Any:
+def encode(data: Any, prefix=IMG_PREFIX, use_rgb=False) -> Any:
     """
     序列化:将输入数据含有图像数据(ndarray)都编码为base64字符串
     :param data: 输入数据
@@ -134,14 +136,14 @@ def array2base64(data: Any, prefix=IMG_PREFIX, use_rgb=False) -> Any:
         return round(data, precision)
     elif isinstance(data, list):
         for i in range(len(data)):
-            data[i] = array2base64(data[i], prefix=prefix, use_rgb=use_rgb)
+            data[i] = encode(data[i], prefix=prefix, use_rgb=use_rgb)
     elif isinstance(data, dict):
         for k, v in data.items():
-            data[k] = array2base64(v, prefix=prefix, use_rgb=use_rgb)
+            data[k] = encode(v, prefix=prefix, use_rgb=use_rgb)
     return data
 
 
-def base642array(data: Any, prefix=IMG_PREFIX, use_rgb=False, img_type="numpy") -> Any:
+def decode(data: Any, prefix=IMG_PREFIX, use_rgb=False, img_type="numpy") -> Any:
     """
     反序列化:将输入数据含有base64字符串都解码为图像数据(ndarray)
     :param data: 输入数据
@@ -156,15 +158,18 @@ def base642array(data: Any, prefix=IMG_PREFIX, use_rgb=False, img_type="numpy") 
         return data
     elif isinstance(data, list):
         for i in range(len(data)):
-            data[i] = base642array(data[i], prefix=prefix, use_rgb=use_rgb, img_type=img_type)
+            data[i] = decode(data[i], prefix=prefix, use_rgb=use_rgb, img_type=img_type)
     elif isinstance(data, dict):
         for k, v in data.items():
-            data[k] = base642array(v, prefix=prefix, use_rgb=use_rgb, img_type=img_type)
+            data[k] = decode(v, prefix=prefix, use_rgb=use_rgb, img_type=img_type)
     return data
 
 
-serialization = array2base64  # 序列化
-deserialization = base642array  # 反序列化
+array2base64 = encode  # 序列化
+base642array = decode  # 反序列化
+serialization = encode  # 序列化
+deserialization = decode  # 反序列化
+
 if __name__ == "__main__":
     from pybaseutils import file_utils, image_utils
 
