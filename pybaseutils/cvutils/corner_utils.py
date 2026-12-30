@@ -199,8 +199,8 @@ def get_document_corners_grabcut(image, ksize=5, blur=True):
     image = cv2.morphologyEx(image, cv2.MORPH_CLOSE, kernel, iterations=3)
     # 用GrabCut去掉背景
     mask = np.zeros(image.shape[:2], np.uint8)
-    bgdModel = np.zeros((1, 65), np.float64)
-    fgdModel = np.zeros((1, 65), np.float64)
+    bgdModel = np.zeros((1, 65), np.float32)
+    fgdModel = np.zeros((1, 65), np.float32)
     rect = (20, 20, image.shape[1] - 20, image.shape[0] - 20)
     cv2.grabCut(image, mask, rect, bgdModel, fgdModel, iterCount=5, mode=cv2.GC_INIT_WITH_RECT)
     mask2 = np.where((mask == 2) | (mask == 0), 0, 1).astype('uint8')

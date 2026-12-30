@@ -35,7 +35,7 @@ def example():
     box = [0, 0, 800, 800]
     image_file = "pose.jpg"
     image = cv2.imread(image_file)
-    p = human_pose.Pose(kpt, conf, box, img=image, target="coco_person")
+    p = human_pose.Pose(kpt, conf, box, image=image, target="coco_person")
     # p = Pose([], [], [], img=image, target="coco_person")
     p.draw_pose(vis=True)
     # p.handR(vis=True)

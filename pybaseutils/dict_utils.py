@@ -203,6 +203,34 @@ def dict_sort(data: Dict, reverse=False, use_key=True):
     return dst
 
 
+def dict_concat(items: List, keys):
+    """
+    以第一个字典为基准，把多个字典（items 列表）合并成一个字典
+    :param items: 待合并的字典列表
+    :param keys: 对keys参数指定的键，把后续每个字典里对应的 list 或 ndarray 值依次拼接/连接；
+    :return:
+    """
+    if not items: return {}
+    news = items[0].copy()
+    if len(items) == 1: return news
+    for obj2 in items[1:]:
+        for key, v1 in news.items():
+            v2 = obj2.get(key, [])
+            if key in keys and isinstance(v1, list):
+                v2 = v2.tolist() if isinstance(v2, np.ndarray) else list(v2 or [])
+                v = v1 + v2
+            elif key in keys and isinstance(v1, np.ndarray):
+                v2 = v2 if isinstance(v2, np.ndarray) else np.asarray(v2 if v2 is not None else [])
+                if v1.size and v2.size:
+                    v = np.concatenate((v1, v2), axis=0)
+                else:
+                    v = v2 if v1.size == 0 else v1
+            else:
+                v = v1  # 默认取v1
+            news[key] = v
+    return news
+
+
 if __name__ == "__main__":
     image = np.zeros((500, 500, 3), dtype=np.uint8) + 128
     boxes = np.array([[100, 100, 200, 200], [300, 300, 400, 400]])

@@ -7,9 +7,8 @@
 """
 import cv2
 import numpy as np
-from test_py.app import geometry_tools, common_utils
-from pybaseutils import image_utils
-from test_py.app import base_utils
+import numbers
+from pybaseutils import image_utils, geometry_tools
 
 # skeleton连接线，keypoint关键点名称，num_joints关键点个数
 BONES = {
@@ -30,37 +29,35 @@ BONES = {
 
 
 class Pose(object):
-    def __init__(self, kpt, conf, box=[], score=1.0, img=None, threshold=0.5, target="coco_person"):
+    def __init__(self, keypt, score, boxes=[], image=None, threshold=0.5, target="coco_person"):
         """
-        :param kpt: 关键点坐标,shape is (17,2)
-        :param conf: 关键点置信度,shape is (17,)
-        :param box: 人体框(xmin,ymin,xmax,ymax)
-        :param score: 人体框置信度
-        :param img: 图片
+        :param keypt: 关键点坐标,shape is (17,2)
+        :param score: 关键点置信度,shape is (17,)
+        :param boxes: 人体框(xmin,ymin,xmax,ymax)
+        :param image: 图片
         :param threshold: 关键点置信度阈值，如果conf平均值小于该值，则check=False
         :param target: 默认目标为coco_person
         """
-        self.kpt = np.asarray(kpt) if isinstance(kpt, list) else kpt
-        self.conf = np.asarray(conf) if isinstance(conf, list) else conf
-        self.box = box  # 人体框(xmin,ymin,xmax,ymax)
-        self.score = score  # 人体框置信度
-        self.img = img
-        self.skeleton = BONES[target]['skeleton']
-        self.num_joints = BONES[target]['num_joints']
-        self.check = self.num_joints == len(self.kpt)
-        self.check_body = self.check
-        if self.check:
+        self.keypt = np.asarray(keypt) if isinstance(keypt, list) else keypt
+        self.score = np.asarray(score) if isinstance(score, list) else score
+        self.boxes = boxes  # 人体框(xmin,ymin,xmax,ymax)
+        self.image = image
+        self.bones = BONES[target]['skeleton']
+        self.nums = BONES[target]['num_joints']
+        self.valid = self.nums == len(self.keypt)
+        self.valid_body = self.valid
+        if self.valid:
             body_up = [5, 6, 12, 11]
-            self.check_body = self.__check_pose(self.kpt[body_up], self.conf[body_up], th=threshold)
-            self.check = self.check_body and self.__check_pose(self.kpt, self.conf, th=threshold)
+            self.valid_body = self.check_pose(self.keypt[body_up], self.score[body_up], th=threshold)
+            self.valid = self.valid_body and self.check_pose(self.keypt, self.score, th=threshold)
         self.baseline = self.__baseline()
         self.front = self.check_face_front()  # 正向/背向镜头
 
     def __baseline(self):
         """计算身体的baseline，该长度作为人体的相对长度"""
-        if not self.check: return None
-        dl = base_utils.distance(p1=self.kpt[5], p2=self.kpt[11])
-        dr = base_utils.distance(p1=self.kpt[6], p2=self.kpt[12])
+        if not self.valid: return None
+        dl = geometry_tools.compute_distance(self.keypt[5], self.keypt[11])
+        dr = geometry_tools.compute_distance(self.keypt[6], self.keypt[12])
         d = (dl + dr) / 2
         return d
 
@@ -70,11 +67,11 @@ class Pose(object):
         :return:
         """
         r = False
-        if self.check:
+        if self.valid:
             indexL = [6, 8, 10]
             indexR = [5, 7, 9]
-            kptL = np.mean(self.kpt[indexL], axis=0)
-            kptR = np.mean(self.kpt[indexR], axis=0)
+            kptL = np.mean(self.keypt[indexL], axis=0)
+            kptR = np.mean(self.keypt[indexR], axis=0)
             r = kptR[0] > kptL[0]  # 如果右边X坐标大于左边坐标，则是正向
         return r
 
@@ -86,13 +83,13 @@ class Pose(object):
         :return:
         """
         # 肩膀连线中心点作为脖子位置
-        if self.check:
+        if self.valid:
             index = [5, 6]
-            kpt = [np.mean(self.kpt[index], axis=0)]
-            conf = [np.mean(self.conf[index], axis=0)]
+            kpt = [np.mean(self.keypt[index], axis=0)]
+            conf = [np.mean(self.score[index], axis=0)]
             r = (self.baseline * 0.2, self.baseline * 0.25)
-            box = base_utils.create_box_from_point(c=kpt[0], r=r)
-            c = self.__check_pose(kpt, conf, th=th)
+            box = self.create_boxes(c=kpt[0], r=r)
+            c = self.check_pose(kpt, conf, th=th)
         else:
             kpt, box, conf, c = [], [], [], False
         info = {"kpt": kpt, "box": box, "conf": conf, "check": c, "name": "neck"}
@@ -106,12 +103,12 @@ class Pose(object):
         :param vis:
         :return:
         """
-        if self.check:
-            box = base_utils.points2box(self.kpt)
-            c = self.__check_pose(self.kpt, self.conf, th=th)
+        if self.valid:
+            box = image_utils.points2boxes([self.keypt])[0]
+            c = self.check_pose(self.keypt, self.score, th=th)
         else:
             box, c = [], False
-        info = {"kpt": self.kpt, "box": box, "conf": self.conf, "check": c, "name": "body"}
+        info = {"kpt": self.keypt, "box": box, "conf": self.score, "check": c, "name": "body"}
         if vis: self.draw_info(info=info, vis=vis)
         return info
 
@@ -122,12 +119,12 @@ class Pose(object):
         :param vis:
         :return:
         """
-        if self.check:
+        if self.valid:
             index = [5, 6, 12, 11]
-            kpt = self.kpt[index]
-            conf = self.conf[index]
-            box = base_utils.points2box(kpt)
-            c = self.__check_pose(kpt, conf, th=th)
+            kpt = self.keypt[index]
+            conf = self.score[index]
+            box = image_utils.points2boxes([kpt])[0]
+            c = self.check_pose(kpt, conf, th=th)
             if square: box = image_utils.get_square_bboxes([box], use_max=True)[0]
         else:
             kpt, box, conf, c = [], [], [], False
@@ -142,12 +139,12 @@ class Pose(object):
         :param vis:
         :return:
         """
-        if self.check:
+        if self.valid:
             index = [11, 12, 13, 14, 15, 16]
-            kpt = self.kpt[index]
-            conf = self.conf[index]
-            box = base_utils.points2box(kpt)
-            c = self.__check_pose(kpt, conf, th=th)
+            kpt = self.keypt[index]
+            conf = self.score[index]
+            box = image_utils.points2boxes([kpt])[0]
+            c = self.check_pose(kpt, conf, th=th)
             if square: box = image_utils.get_square_bboxes([box], use_max=True)[0]
         else:
             kpt, box, conf, c = [], [], [], False
@@ -165,9 +162,9 @@ class Pose(object):
         """
         handL = self.handL(th=th, vis=False)
         handR = self.handR(th=th, vis=False)
-        if self.check:
-            handL["iou"] = base_utils.cal_iou(box, handL.get("box", []))
-            handR["iou"] = base_utils.cal_iou(box, handR.get("box", []))
+        if self.valid:
+            handL["iou"] = image_utils.get_box_iou(box, handL.get("box", []))
+            handR["iou"] = image_utils.get_box_iou(box, handR.get("box", []))
         else:
             handL["iou"] = -1
             handR["iou"] = -1
@@ -184,17 +181,16 @@ class Pose(object):
         :param vis:
         :return:
         """
-        if self.check:
+        if self.valid:
             index = [8, 10]
-            kpt = self.kpt[index]
-            conf = self.conf[index]
-            r = self.baseline * 0.2
-            center = base_utils.extend_line(p1=self.kpt[8], p2=self.kpt[10], scale=(0.3, 0.3))
-            box = base_utils.create_box_from_point(c=center, r=r)
-            c = self.__check_pose(kpt, conf, th=th)
+            keypt = self.keypt[index]
+            score = self.score[index]
+            center = geometry_tools.extend_line(p1=self.keypt[8], p2=self.keypt[10], scale=(0.3, 0.3))
+            boxes = self.create_boxes(c=center, r=self.baseline * 0.2)
+            c = self.check_pose(keypt, score, th=th)
         else:
-            kpt, box, conf, c = [], [], [], False
-        info = {"kpt": kpt, "box": box, "conf": conf, "check": c, "name": "handL"}
+            keypt, boxes, score, c = [], [], [], False
+        info = {"kpt": keypt, "box": boxes, "conf": score, "check": c, "name": "handL"}
         if vis: self.draw_info(info=info, vis=vis)
         return info
 
@@ -205,17 +201,17 @@ class Pose(object):
         :param vis:
         :return:
         """
-        if self.check:
+        if self.valid:
             index = [7, 9]
-            kpt = self.kpt[index]
-            conf = self.conf[index]
-            r = self.baseline * 0.2
-            center = base_utils.extend_line(p1=self.kpt[7], p2=self.kpt[9], scale=(0.3, 0.3))
-            box = base_utils.create_box_from_point(c=center, r=r)
-            c = self.__check_pose(kpt, conf, th=th)
+            keypt = self.keypt[index]
+            score = self.score[index]
+            center = geometry_tools.extend_line(p1=self.keypt[7], p2=self.keypt[9], scale=(0.3, 0.3))
+            boxes = self.create_boxes(c=center, r=self.baseline * 0.2)
+            segms = image_utils.boxes2polygons([boxes])[0]
+            valid = self.check_pose(keypt, score, th=th)
         else:
-            kpt, box, conf, c = [], [], [], False
-        info = {"kpt": kpt, "box": box, "conf": conf, "check": c, "name": "handR"}
+            keypt, boxes, score, c = [], [], [], False
+        info = {"name": ["左手"], "boxes": boxes, "score": score, "segms": segms, "valid": valid}
         if vis: self.draw_info(info=info, vis=vis)
         return info
 
@@ -227,12 +223,12 @@ class Pose(object):
         :param vis:
         :return:
         """
-        if self.check:
+        if self.valid:
             index = [0, 1, 2, 3, 4]
-            kpt = self.kpt[index]
-            conf = self.conf[index]
-            box = base_utils.points2box(kpt)
-            c = self.__check_pose(kpt, conf, th=th)
+            kpt = self.keypt[index]
+            conf = self.score[index]
+            box = image_utils.points2boxes([kpt])[0]
+            c = self.check_pose(kpt, conf, th=th)
             if square: box = image_utils.get_square_bboxes([box], use_max=True)[0]
         else:
             kpt, box, conf, c = [], [], [], False
@@ -241,7 +237,7 @@ class Pose(object):
         return info
 
     @staticmethod
-    def __check_pose(kpt, conf, th=0.2):
+    def check_pose(kpt, conf, th=0.2):
         """
         检测关键点的是否合法
         :param kpt:人体关键点
@@ -261,10 +257,10 @@ class Pose(object):
         :param skeleton:  关键点连接顺序
         :return:
         """
-        image = image_utils.draw_key_point_in_image(self.img,
-                                                    key_points=[self.kpt],
-                                                    pointline=self.skeleton,
-                                                    boxes=[self.box],
+        image = image_utils.draw_key_point_in_image(self.image,
+                                                    key_points=[self.keypt],
+                                                    pointline=self.bones,
+                                                    boxes=[self.boxes],
                                                     thickness=2,
                                                     vis_id=True)
         if vis: image_utils.cv_show_image("image", image)
@@ -279,9 +275,9 @@ class Pose(object):
         # kpt = info.get("kpt", [])
         box = [info.get("box", [])]
         name = [info.get("name", [])]
-        boxes = [b for b in box if b]
+        boxes = [b for b in box if len(b) > 0]
         texts = [n for n in name if n]
-        image = image_utils.draw_image_bboxes_text(self.img,
+        image = image_utils.draw_image_bboxes_text(self.image,
                                                    boxes=boxes,
                                                    boxes_name=texts,
                                                    thickness=2,
@@ -290,6 +286,16 @@ class Pose(object):
                                                    drawType="simple")
         if vis: image_utils.cv_show_image(name[0], image, delay=delay)
         return image
+
+    @staticmethod
+    def create_boxes(c, r):
+        """
+        :param c: 中心点
+        :param r: 半径(rw,rh)
+        :return: (xmin,ymin,xmax,ymax)
+        """
+        if isinstance(r, numbers.Number): r = (r, r)
+        return [c[0] - r[0], c[1] - r[1], c[0] + r[0], c[1] + r[1]]
 
 
 def example():
@@ -316,11 +322,11 @@ def example():
     box = [0, 0, 800, 800]
     image_file = "pose.jpg"
     image = cv2.imread(image_file)
-    p = Pose(kpt, conf, box, img=image, target="coco_person")
+    p = Pose(kpt, conf, box, image=image, target="coco_person")
     # p = Pose([], [], [], img=image, target="coco_person")
     # p.draw_pose(vis=True)
-    # p.handR(vis=True)
-    # p.handL(vis=True)
+    p.handR(vis=True)
+    p.handL(vis=True)
     p.body_lower(vis=True)
     # p.head(vis=True)
     # p.neck(vis=True)

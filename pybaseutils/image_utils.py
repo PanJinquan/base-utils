@@ -2641,7 +2641,7 @@ def get_contours_iou(contour1: List, contour2: List, iom=False):
     :return: np.ndarray,形状为(len(contour1), len(contour2))的二维数组,
                         iou[i, j]表示contour1[i]与contour2[j]的IOU/IOM
     """
-    outs = np.zeros((len(contour1), len(contour2)), dtype=np.float64)
+    outs = np.zeros((len(contour1), len(contour2)), dtype=np.float32)
     for i in range(len(contour1)):
         for j in range(len(contour2)):
             outs[i, j] = get_polygon_iou(contour1[i], contour2[j], iom=iom)
